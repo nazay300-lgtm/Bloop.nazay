@@ -994,15 +994,17 @@ async function toggleCamera() {
       }
       const selfVideo = $('self-tile')?.querySelector('video');
       if (selfVideo) selfVideo.remove();
-      if (button) { button.classList.remove('active'); button.textContent = 'КАМЕРА'; button.title = 'Включить камеру'; }
+      if (button) { button.classList.remove('active'); button.querySelector('span').textContent = 'Камера'; button.title = 'Включить камеру'; }
       showToast('Камера выключена');
       return;
     }
 
-    cameraStream = await navigator.mediaDevices.getUserMedia({
+    const callStarted=callSessionId;
+    const captured = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
       audio: false
     });
+    if(!isInCall||callStarted!==callSessionId){captured.getTracks().forEach(t=>t.stop());return;}cameraStream=captured;
     const track = cameraStream.getVideoTracks()[0];
     for (const peer of peers.values()) {
       if (!peer.inCall || !peer.pc) continue;
@@ -1031,7 +1033,7 @@ async function toggleCamera() {
       if (!video) { video = document.createElement('video'); video.muted = true; video.autoplay = true; video.playsInline = true; video.style.cssText = 'width:100%;height:100%;object-fit:cover;'; selfTile.prepend(video); }
       video.srcObject = cameraStream;
     }
-    if (button) { button.classList.add('active'); button.textContent = 'КАМЕРА ВКЛ'; button.title = 'Выключить камеру'; }
+    if (button) { button.classList.add('active'); button.querySelector('span').textContent = 'Камера вкл.'; button.title = 'Выключить камеру'; }
     showToast('Камера включена');
   } catch (error) {
     console.error('Camera toggle failed:', error);
@@ -1076,6 +1078,7 @@ function declineCall() {
 }
 
 function endCall(silent = false) {
+  callSessionId++;
   if(devCall){stopDevCall();return}
   clearTimeout(ringTimer);
   for(const p of peers.values()){if(p.awaitingAnswer&&p.pc?.signalingState==='have-local-offer')p.pc.setLocalDescription({type:'rollback'}).catch(()=>{});p.awaitingAnswer=false;}
@@ -1090,7 +1093,7 @@ function endCall(silent = false) {
   if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
   if (cameraStream) { cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; }
   if (screenStream) { screenStream.getTracks().forEach(track => track.stop()); screenStream = null; }
-  if ($('btn-camera')) { $('btn-camera').classList.remove('active'); $('btn-camera').textContent = 'КАМЕРА'; $('btn-camera').title = 'Включить камеру'; }
+  if ($('btn-camera')) { $('btn-camera').classList.remove('active'); $('btn-camera').querySelector('span').textContent = 'Камера'; $('btn-camera').title = 'Включить камеру'; }
   if ($('btn-share-screen')) $('btn-share-screen').style.display = 'flex';
   if ($('btn-stop-share')) $('btn-stop-share').style.display = 'none';
 
@@ -1130,7 +1133,9 @@ function endCall(silent = false) {
   callSettings.mutedPeers.clear();
 }
 
+let callSessionId=0;
 function openCallScreen() {
+  callSessionId++;
   $('call-screen').classList.remove('hidden');
   $('mini-call').classList.add('hidden');
   $('call-video-grid').innerHTML = '';
@@ -1523,8 +1528,8 @@ async function toggleScreenShare() {
 
   try {
     if(!isInCall)return showToast('Сначала начни звонок');
-    screenStream = await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:30,max:30}},audio:false});
-    if(!isInCall){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;return;}
+    const session=callSessionId,captured=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:30,max:30}},audio:false});
+    if(!isInCall||session!==callSessionId){captured.getTracks().forEach(t=>t.stop());return;}screenStream=captured;
     const track = screenStream.getVideoTracks()[0];
     if(!track)throw new Error('Нет видеопотока');
     track.contentHint='detail';
@@ -1547,6 +1552,7 @@ async function toggleScreenShare() {
     closeBtn.textContent = '×';
     closeBtn.onclick = (e) => { e.stopPropagation(); vc.classList.remove('focused'); };
     vc.appendChild(closeBtn);
+    vc.onclick=()=>{const on=!vc.classList.contains('focused');$('call-video-grid').querySelectorAll('.focused').forEach(t=>t.classList.remove('focused'));vc.classList.toggle('focused',on)};
     $('call-video-grid').prepend(vc);
 
     btnShare.style.display = 'none';
@@ -1841,6 +1847,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'1.7.0',version:'1.7.0',label:'Релиз',tag:'GLACIAL',title:'Bloop 1.7.0',date:'Новый дизайн',summary:'Стеклянный интерфейс, световая сцена и фиксированная сетка звонка.',changes:['Вода, цельная ледяная форма вдоль края, каустика и световые переливы.','Звонок без прокрутки с большой областью демонстрации.','Камера и чат в панели управления.','Удалено свечение курсора. Radmin и DEV сохранены.']},
  {id:'1.6.0',version:'1.6.0',label:'Релиз',tag:'RADMIN',title:'Bloop 1.6.0',date:'Частная сеть',summary:'Bloop работает через общую закрытую сеть Radmin VPN. Облачная регистрация и ручной поиск по коду удалены.',changes:['Автоматическое обнаружение участников через VPN-адаптер.','Сохранение чатов и профилей, группы и голосовые звонки без отдельного хоста.','Индикация подключения и автоматическое восстановление.','Сохранены DEV-режим, вода, эффекты и автообновление.']},
  {id:'1.5.0',version:'1.5.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.5.0',date:'Каталог и оптика',summary:'Подготовлено подключение глобального каталога; улучшены отражения льда и курсора.',changes:['Сетевой аккаунт и поиск по уникальному @юзернейму после развёртывания сервера.','Серверные заявки в друзья и запросы перезвонить.','Оптимизированная частота синхронизации для четырёх пользователей.','Движущийся свет, переливы на гранях льда и мягкий отклик на курсор.']},
   {id:'1.4.0',version:'1.4.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.4.0',date:'Доступность и DEV',summary:'Работа в трее, запросы перезвонить, адрес профиля и локальный тест звонка.',changes:['При закрытии окна Bloop может оставаться на связи; автозапуск включается отдельно.','Интернет-маршрут предпочтителен; LAN остаётся резервом.','Запросы перезвонить хранятся локально до встречи двух клиентов в сети.','DEV-предпросмотр звонка и выбор экрана или окна.','Упрощён профиль, улучшена водная сцена.']},
@@ -2154,6 +2161,7 @@ function setupEventListeners() {
   });
 
   if ($('btn-call-messages')) $('btn-call-messages').onclick = toggleCallChat;
+  $('btn-dock-chat').onclick=toggleCallChat;
   if ($('btn-close-call-chat')) $('btn-close-call-chat').onclick = () => $('call-chat-panel').classList.add('hidden');
   if ($('btn-send-call-chat')) $('btn-send-call-chat').onclick = sendCallChatMessage;
   if ($('call-chat-input')) $('call-chat-input').addEventListener('keydown', (e) => {
@@ -2535,6 +2543,7 @@ function appendMessageToDOM(msg, contact) {
   }
   if(!isMe&&msg.fromName){const author=document.createElement('small');author.className='message-author';author.textContent=msg.fromName;bubble.prepend(author)}
   if(isMe&&msg.delivery){const meta=document.createElement('small');meta.className='message-delivery';meta.id='delivery-'+msg.id;meta.textContent=deliveryLabel(msg);bubble.append(meta)}
+  if(Number.isFinite(msg.createdAt)){const when=document.createElement('time');when.className='message-time';when.textContent=new Date(msg.createdAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});bubble.append(when)}
   row.appendChild(bubble);
   chat.appendChild(row);
   chat.scrollTop = chat.scrollHeight;
@@ -2622,6 +2631,7 @@ function renderActiveTab() {
   $('arctic-chat')?.classList.toggle('has-contact', !!current);
   for(const tab of ['contacts','groups']) $('tab-'+tab)?.classList.toggle('active',appState.activeTab===tab);
   if($('arctic-chat-status')) $('arctic-chat-status').textContent=current?.type==='group' ? (current.members.length+1)+' участника(ов)' : current ? contactStatus(current).label : '';
+  const av=$('chat-header-avatar');if(current&&av){const src=current.avatar||defaultAvatar;if(av.getAttribute('src')!==src)av.src=src;av.onerror=()=>{av.onerror=null;av.src=defaultAvatar};$('chat-header-presence').dataset.state=current.type==='group'?'group':contactStatus(current).state;}
   if (appState.activeTab === 'groups') renderGroups();
   else renderContacts();
 }

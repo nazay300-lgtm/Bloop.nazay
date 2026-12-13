@@ -37,13 +37,13 @@ async function toggleDevMic(){
 function toggleDevShare(){
  if(!devCall)return;const existing=$('dev-share-tile');if(existing){existing.remove();return}
  const tile=document.createElement('div');tile.id='dev-share-tile';tile.className='video-container screen-share dev-share-tile';
- const preview=document.createElement('div');preview.className='dev-share-image';preview.textContent='Предпросмотр экрана';const label=document.createElement('div');label.className='participant-name';label.textContent='Тестовая демонстрация';
+ const preview=document.createElement('div');preview.className='dev-share-image';preview.innerHTML='<div class="share-emblem"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg></div><strong>Предпросмотр экрана</strong><small>Тестовая демонстрация</small>';const label=document.createElement('div');label.className='participant-name';label.textContent='Тестовая демонстрация';
  const close=document.createElement('button');close.className='focus-close-btn';close.textContent='×';close.onclick=e=>{e.stopPropagation();tile.classList.remove('focused')};
- tile.onclick=()=>tile.classList.toggle('focused');tile.append(preview,label,close);$('call-video-grid').prepend(tile);
+ tile.onclick=()=>{const on=!tile.classList.contains('focused');$('call-video-grid').querySelectorAll('.focused').forEach(t=>t.classList.remove('focused'));tile.classList.toggle('focused',on)};tile.append(preview,label,close);$('call-video-grid').prepend(tile);
 }
 function stopDevCall(){
  const state=devCall;if(!state)return;stopDevMic(state);if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null}
  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
  clearInterval(callTimerInterval);isInCall=false;isMuted=false;devCall=null;callChatMessages=[];localStream=null;callSettings.masterVolume=state.savedVolume;
- $('call-screen').classList.add('hidden');$('call-screen').classList.remove('dev-preview');$('mini-call').classList.add('hidden');$('dev-call-bar').classList.add('hidden');$('call-settings-panel').classList.add('hidden');$('call-chat-panel').classList.add('hidden');$('call-video-grid').textContent='';$('btn-share-screen').style.display='flex';$('btn-stop-share').style.display='none';setMuteUI(false)
+ $('call-screen').classList.add('hidden');$('call-screen').classList.remove('dev-preview');$('mini-call').classList.add('hidden');$('dev-call-bar').classList.add('hidden');$('call-settings-panel').classList.add('hidden');$('call-chat-panel').classList.add('hidden');$('call-video-grid').textContent='';$('btn-share-screen').style.display='flex';$('btn-stop-share').style.display='none';setMuteUI(false);$('btn-camera').classList.remove('active');$('btn-camera').querySelector('span').textContent='Камера';$('btn-camera').title='Включить камеру';
 }

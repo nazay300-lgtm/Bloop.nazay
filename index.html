@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bloop</title>
   <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="glacial.css">
   <meta name="color-scheme" content="dark">
 </head>
 <body>
@@ -81,7 +82,7 @@
           <div class="ocean-empty" id="arctic-empty"><div class="empty-art" aria-hidden="true"></div><div class="empty-copy"><h1>На связи.</h1><p id="radmin-empty-note">Подключись к общей закрытой сети Radmin VPN.</p><div class="empty-actions"><button class="brutal-btn" id="arctic-empty-find">Участники сети</button><button class="brutal-btn cancel" id="arctic-empty-group">Создать группу</button></div></div></div>
           <div class="chat-header-cloud">
             <div class="header-content">
-              <div class="conversation-title"><span id="chat-with-name">Выберите контакт</span><small id="arctic-chat-status"></small></div>
+              <div class="conversation-identity"><div class="conversation-avatar"><img id="chat-header-avatar" src="logo.png" alt=""><i id="chat-header-presence"></i></div><div class="conversation-title"><span id="chat-with-name">Выберите контакт</span><small id="arctic-chat-status"></small></div></div>
               <div style="display:flex; gap:5px;">
                 <button class="icon-btn" id="btn-chat-settings" title="Обои чата" style="display:none;">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="#8ca2b3"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
@@ -165,7 +166,7 @@
 
   <!-- ЭКРАН ЗВОНКА -->
   <div id="call-screen" class="hidden">
-    <div class="call-top-bar">
+    <div class="call-top-bar"><div class="call-brand"><img src="logo.png" alt=""><span>Bloop</span></div>
       <div class="call-info">
         <span class="call-title" id="call-title">Звонок</span>
         <span class="call-timer" id="call-timer">00:00</span><span id="arctic-call-quality" class="call-quality" aria-live="polite">Подключение…</span>
@@ -185,22 +186,24 @@
       <div class="controls-center">
         <button class="call-ctrl-btn" id="btn-mute" title="Выключить микрофон">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
-        </button>
+        <span>Микрофон</span></button>
         <button class="call-ctrl-btn" id="btn-unmute" style="display:none;" title="Включить микрофон">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
-        </button>
-        <button class="call-ctrl-btn" id="btn-share-screen" title="Показать экран">
+        <span>Микрофон</span></button>
+        <button class="call-ctrl-btn" id="btn-camera" title="Включить камеру"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4"/></svg><span>Камера</span></button>
+<button class="call-ctrl-btn" id="btn-share-screen" title="Показать экран">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
-        </button>
+        <span>Демонстрация</span></button>
         <button class="call-ctrl-btn sharing-active" id="btn-stop-share" style="display:none;" title="Остановить показ">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="#ef4444"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
-        </button>
+        <span>Остановить</span></button>
         <button class="call-ctrl-btn" id="btn-call-settings" title="Настройки звонка">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
-        </button>
-        <button class="call-ctrl-btn end-call-btn" id="btn-end-call" title="Завершить">
+        <span>Настройки</span></button>
+        <button class="call-ctrl-btn" id="btn-dock-chat" title="Чат звонка"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/></svg><span>Чат</span></button>
+<button class="call-ctrl-btn end-call-btn" id="btn-end-call" title="Завершить">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.1-.7-.28-.79-.73-1.68-1.36-2.66-1.85-.33-.16-.56-.51-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
-        </button>
+        <span>Завершить</span></button>
       </div>
     </div>
 
@@ -470,6 +473,6 @@
 
   <script src="intro.js"></script>
   
-  <script src="renderer.js"></script><script src="dev.js"></script>
+  <script src="call-layout.js"></script><script src="renderer.js"></script><script src="dev.js"></script>
 </body>
 </html>

@@ -29,6 +29,8 @@ jobs:
           node --check intro.js
           node --check dev.js
           node --check radmin-net.js
+          node --check call-layout.js
+          node scripts/test-call-layout.js
           node scripts/check-arctic.js
           node scripts/test-radmin.js
       - name: Build Windows installer

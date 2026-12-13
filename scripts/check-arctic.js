@@ -6,3 +6,5 @@ assert(!html.includes('cloud/client.js')&&!html.includes('internet.js')&&!html.i
 assert(!/\b(?:Cloud|Internet)\./.test(js));assert(js.includes('iceServers:[]')&&js.includes('rememberRadminUser')&&js.includes('group_created_v2')&&js.includes('text_ack'));
 for(const p of ['logo.png','ice-wall.svg','water.svg','caustic.svg'])assert(fs.existsSync(p));
 console.log('Radmin UI and retained feature contracts OK');
+
+for(const id of ['btn-camera','btn-dock-chat','chat-header-avatar','chat-header-presence'])assert(ids.includes(id),'missing '+id);for(const path of ['glacial.css','glacial-water.svg','glacial-ice.svg','glass-flow.svg','call-layout.js'])assert(fs.existsSync(path));assert(!fs.readFileSync('intro.js','utf8').includes('pointermove'));console.log('Glacial visual contracts OK');

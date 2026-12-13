@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict'),{plan}=require('../call-layout');
+for(let n=1;n<=16;n++)for(let main=-1;main<n;main++){const p=plan(n,main),used=new Set();assert.equal(p.items.length,n);for(const x of p.items){assert(x.col>=1&&x.col<=p.cols);assert(x.row>=1&&x.row+x.span-1<=p.rows);for(let j=x.row;j<x.row+x.span;j++){const id=x.col+':'+j;assert(!used.has(id));used.add(id)}}if(main>=0&&n>1){assert.equal(p.items[main].span,p.rows);assert.equal(p.items[main].col,1)}}console.log('Call grid: 1–16 tiles, all share positions, no overlap OK');
