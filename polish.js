@@ -1,13 +1,14 @@
 /* Flow: local UI state, no changes to the network protocol. */
 const Polish=(()=>{
- let replaying=false,deafened=false,saveTimer=0,below=0,matchIds=[],matchIndex=0,volumes=new Map();
+ let replaying=false,deafened=false,saveTimer=0,below=0,matchIds=[],matchIndex=0,volumes=new Map(),renderedContact=null,draftsDisabled=false;
  const active=()=>appState.contacts.find(c=>c.id===appState.activeContactId);
  const unread=c=>Math.min(999,Math.max(0,Number(c?.polishUnread)||0));
  const visible=()=>!document.hidden&&!document.body.classList.contains('window-hidden')&&document.body.dataset.bloopScene!=='call'&&$('stage-3').classList.contains('active');
- function flushDraft(){clearTimeout(saveTimer);saveTimer=0;saveStateToStorage()}
- function rememberDraft(){const c=active();if(!c||editingMsgId)return;const value=$('chat-input').value.slice(0,16000);if((c.polishDraft||'')===value)return;c.polishDraft=value;clearTimeout(saveTimer);saveTimer=setTimeout(flushDraft,350)}
- function restoreDraft(c){$('chat-input').value=typeof c?.polishDraft==='string'?c.polishDraft:'';autoResizeInput()}
+ function flushDraft(){clearTimeout(saveTimer);saveTimer=0;if(!draftsDisabled)saveStateToStorage()}
+ function rememberDraft(){const c=active();if(draftsDisabled||!c||renderedContact!==c.id||editingMsgId)return;const value=$('chat-input').value.slice(0,16000);if((c.polishDraft||'')===value)return;c.polishDraft=value;clearTimeout(saveTimer);saveTimer=setTimeout(flushDraft,350)}
+ function restoreDraft(c){renderedContact=c?.id??null;$('chat-input').value=typeof c?.polishDraft==='string'?c.polishDraft:'';autoResizeInput()}
  function beforeSwitch(){rememberDraft();if(saveTimer)flushDraft();closeSearch();below=0;clearTimeout(typingTimeout);$('typing-indicator').classList.add('hidden')}
+ function disableDrafts(){draftsDisabled=true;clearTimeout(saveTimer);saveTimer=0;renderedContact=null}
  function markRead(c){if(c&&unread(c)){c.polishUnread=0;return true}return false}
  function received(c){if(c.id!==appState.activeContactId||!visible()){c.polishUnread=Math.min(999,unread(c)+1);renderActiveTab()}}
  function decorateContact(el,c){el.dataset.polishContact=c.id;el.tabIndex=0;el.setAttribute('role','button');if(c.id===appState.activeContactId)el.setAttribute('aria-current','true');el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchChat(c.id)}};const n=unread(c);if(n){const b=document.createElement('span');b.className='polish-unread';b.textContent=n>99?'99+':String(n);b.setAttribute('aria-label',n+' непрочитанных');el.append(b)}else if(c.polishDraft&&c.id!==appState.activeContactId){const sub=el.querySelector('.contact-copy small');if(sub){sub.textContent='Черновик: '+String(c.polishDraft).replace(/\s+/g,' ').slice(0,30);sub.classList.add('polish-draft')}}}
@@ -32,15 +33,14 @@ const Polish=(()=>{
   $('polish-query').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();moveSearch(e.shiftKey?-1:1)}};
   $('polish-prev').onclick=()=>moveSearch(-1);$('polish-next').onclick=()=>moveSearch(1);
   $('polish-jump').onclick=()=>jump();$('chat-messages').addEventListener('scroll',updateJump,{passive:true});
-  $('polish-copy-message').onclick=async e=>{e.stopPropagation();const msg=messageMenuTarget?.msg;hideContextMenus();if(msg?.msgType!=='text')return;try{if(window.api?.writeClipboard){await window.api.writeClipboard(msg.text)}else await navigator.clipboard.writeText(msg.text);showToast('Текст скопирован')}catch{showToast('Не удалось скопировать текст')}};
+  $('polish-copy-message').onclick=async e=>{e.stopPropagation();const msg=messageMenuTarget?.msg;hideContextMenus();if(msg?.msgType!=='text')return;try{if(window.api?.writeClipboard){const ok=await window.api.writeClipboard(msg.text);if(ok===false)throw Error('clipboard')}else await navigator.clipboard.writeText(msg.text);showToast('Текст скопирован')}catch{showToast('Не удалось скопировать текст')}};
   $('polish-deafen').onchange=()=>{deafened=$('polish-deafen').checked;applyAudioSettings()};
   document.addEventListener('keydown',e=>{if(isCapturingBind||e.isComposing||e.defaultPrevented)return;const modal=document.querySelector('.modal-overlay.active');if(e.key==='Escape'&&!modal){if(!bar().classList.contains('hidden')){closeSearch();$('chat-input').focus();e.preventDefault()}else if(editingMsgId){cancelEditMessage();e.preventDefault()}else if(isInCall){$('call-chat-panel').classList.add('hidden');$('call-settings-panel').classList.add('hidden')}}if(modal||document.body.dataset.bloopScene==='call')return;if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();$('contact-filter').focus();$('contact-filter').select()}if(e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==='f'&&active()){e.preventDefault();openSearch()}});
   const readVisible=()=>{if(visible()&&markRead(active())){saveStateToStorage();renderActiveTab()}};
   document.addEventListener('visibilitychange',readVisible);new MutationObserver(readVisible).observe(document.body,{attributes:true,attributeFilter:['class','data-bloop-scene']});
   window.addEventListener('beforeunload',()=>{rememberDraft();if(saveTimer)flushDraft()});
   $('toast-container').setAttribute('role','status');$('toast-container').setAttribute('aria-live','polite');
-  for(const b of document.querySelectorAll('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
   autoResizeInput();
  }
- return {setup,active,rememberDraft,restoreDraft,beforeSwitch,markRead,received,decorateContact,tabBadges,nearBottom,jump,newBelow,closeSearch,refreshSearch,getVolume,volumeControl,resetAudio,get deafened(){return deafened},get replaying(){return replaying},set replaying(v){replaying=v}};
+ return {setup,active,disableDrafts,rememberDraft,restoreDraft,beforeSwitch,markRead,received,decorateContact,tabBadges,nearBottom,jump,newBelow,closeSearch,refreshSearch,getVolume,volumeControl,resetAudio,get deafened(){return deafened},get replaying(){return replaying},set replaying(v){replaying=v}};
 })();

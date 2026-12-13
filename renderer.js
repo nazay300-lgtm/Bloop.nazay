@@ -602,9 +602,10 @@ async function handleChannelMessage(peer, data) {
 
   if (data.type === 'file_start') {
     if(!Number.isInteger(data.totalChunks)||data.totalChunks<1||data.totalChunks>8192||typeof data.fileId!=='string'||data.fileId.length>120||typeof data.mime!=='string'||! /^(image|video)\//.test(data.mime))return;
+    if(peer.incomingFiles)for(const [id,entry] of peer.incomingFiles)if(Date.now()-Number(entry.updatedAt||0)>120000)peer.incomingFiles.delete(id);
     if(peer.incomingFiles?.size>=4)return;
     if (!peer.incomingFiles) peer.incomingFiles = new Map();
-    peer.incomingFiles.set(data.fileId, { chunks: new Array(data.totalChunks), mime: data.mime, filename: data.filename, sender: data.sender });
+    peer.incomingFiles.set(data.fileId, { chunks: new Array(data.totalChunks), mime: data.mime, filename: data.filename, sender: data.sender,updatedAt:Date.now() });
     return;
   }
   if (data.type === 'file_chunk') {
@@ -613,7 +614,7 @@ async function handleChannelMessage(peer, data) {
       let binary;try{binary=atob(data.data)}catch{return;}
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      f.chunks[data.index] = bytes;
+      f.chunks[data.index] = bytes;f.updatedAt=Date.now();
     }
     return;
   }
@@ -636,7 +637,7 @@ async function handleChannelMessage(peer, data) {
       if (data.groupId) contact = appState.contacts.find(c => c.type === 'group' && c.id === data.groupId);
       else if (data.from) contact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === data.from);
       if (!contact && peer.friendCode) contact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === peer.friendCode);
-      if (!contact) return;
+      if (!contact){peer.incomingFiles.delete(data.fileId);return;}
 
       if(contact.history.some(m=>m.id===data.fileId)){peer.incomingFiles.delete(data.fileId);return;}
       const msg = { id: data.fileId, sender: 'them', text: localUrl, msgType,createdAt:Date.now() };
@@ -1687,27 +1688,6 @@ async function sendFile(file) {
   if (!contact) return;
   if(!/^(image|video)\//.test(file.type)||file.size<1||Math.ceil(file.size/CHUNK_SIZE)>8192)return showToast('Поддерживаются фото и видео до 128 МиБ');
 
-  const msgType = file.type.startsWith('video') ? 'video' : 'image';
-  const buffer = await file.arrayBuffer();
-
-  let localUrl = URL.createObjectURL(file);
-  if (window.api?.saveMedia) {
-    try {
-      const ext = file.name.split('.').pop() || 'bin';
-      localUrl = await window.api.saveMedia(buffer, ext);
-    } catch (e) { console.error('Ошибка сохранения файла на диск', e); }
-  }
-
-  const msg = { id: genMsgId(), sender: 'me', text: localUrl, msgType,createdAt:Date.now() };
-  contact.history.push(msg);
-  appendMessageToDOM(msg, contact);
-  saveStateToStorage();
-
-  if (contact.type === 'ai') return;
-
-  const fileId = msg.id;
-  const totalChunks = Math.ceil(buffer.byteLength / CHUNK_SIZE);
-
   let targets = [];
   if (contact.type === 'group') {
     contact.members.forEach(fc => {
@@ -1719,8 +1699,34 @@ async function sendFile(file) {
     if (p) targets.push(p);
   }
 
+  targets=targets.filter(p=>p.dataChannel?.readyState==='open');
+  const expected=contact.type==='group'?contact.members.length:1;
+  if(targets.length!==expected||!targets.length)return showToast('Для отправки файла все получатели должны быть на связи');
+  const msgType = file.type.startsWith('video') ? 'video' : 'image';
+  const buffer = await file.arrayBuffer();
+
+  let localUrl = URL.createObjectURL(file);
+  if (window.api?.saveMedia) {
+    try {
+      const ext = file.name.split('.').pop() || 'bin';
+      localUrl = await window.api.saveMedia(buffer, ext);
+    } catch (e) { console.error('Ошибка сохранения файла на диск', e); }
+  }
+
+  if(!appState.contacts.includes(contact))return;
+  if(targets.some(p=>p.dataChannel?.readyState!=='open'))return showToast('Передача отменена: соединение потеряно');
+  const msg = { id: genMsgId(), sender: 'me', text: localUrl, msgType,createdAt:Date.now() };
+  contact.history.push(msg);
+  if(!saveStateToStorage()){contact.history.pop();return showToast('Не удалось сохранить файл в истории');}
+  appendMessageToDOM(msg, contact);
+
+  if (contact.type === 'ai') return;
+
+  const fileId = msg.id;
+  const totalChunks = Math.ceil(buffer.byteLength / CHUNK_SIZE);
+
   for (const peer of targets) {
-    sendOverChannel(peer, { type: 'file_start', fileId, totalChunks, mime: file.type, filename: file.name, sender: appState.user.nickname, from: appState.user.friendCode, groupId: contact.type === 'group' ? contact.id : null });
+    if(!sendOverChannel(peer, { type: 'file_start', fileId, totalChunks, mime: file.type, filename: file.name, sender: appState.user.nickname, from: appState.user.friendCode, groupId: contact.type === 'group' ? contact.id : null }))return showToast('Не удалось начать передачу файла');
   }
 
   for (let i = 0; i < totalChunks; i++) {
@@ -1731,7 +1737,7 @@ async function sendFile(file) {
     const base64 = btoa(binary);
 
     for (const peer of targets) {
-      sendOverChannel(peer, { type: 'file_chunk', fileId, index: i, data: base64 });
+      if(!sendOverChannel(peer, { type: 'file_chunk', fileId, index: i, data: base64 }))return showToast('Передача прервана');
       const deadline=Date.now()+15000;
       while (peer.dataChannel?.readyState==='open' && peer.dataChannel.bufferedAmount > 512 * 1024 && Date.now()<deadline) {
         await new Promise(r => setTimeout(r, 20));
@@ -1741,7 +1747,7 @@ async function sendFile(file) {
   }
 
   for (const peer of targets) {
-    sendOverChannel(peer, { type: 'file_end', fileId, from: appState.user.friendCode, groupId: contact.type === 'group' ? contact.id : null });
+    if(!sendOverChannel(peer, { type: 'file_end', fileId, from: appState.user.friendCode, groupId: contact.type === 'group' ? contact.id : null }))return showToast('Передача прервана');
   }
 }
 
@@ -1770,7 +1776,7 @@ function showToast(message) {
 }
 
 function hardReset() {
-  localStorage.removeItem('bloop_state');
+  Polish.disableDrafts();localStorage.removeItem('bloop_state');
   localStorage.removeItem('bloop_binds');
   localStorage.removeItem('bloop_theme');
   localStorage.removeItem('bloop_grad_color');
@@ -1853,6 +1859,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'2.0.4',version:'2.0.4',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.4',date:'Полировка Flow',summary:'Черновики после перезапуска и более аккуратная обработка передачи файлов.',changes:['Черновики сохраняются при повторном запуске, полный сброс не восстанавливает удалённые данные.','Перед отправкой файла проверяются активные соединения, зависшие входящие передачи удаляются.','Тестируется загрузка сохранённого черновика.']},
  {id:'2.0.3',version:'2.0.3',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.3',date:'Удобство и движение',summary:'Frost Classic без редизайна: аккуратные микровзаимодействия, новые функции чата и управления звуком.',changes:['Черновики, непрочитанные, поиск по чату и кнопка возврата к последним сообщениям.','Копирование текста, быстрые клавиши, индивидуальная громкость и отключение входящего звука.','Анимации новых сообщений и панелей, понятные состояния элементов.','Защита от неполных файлов, сохранение времени при редактировании и исправление повторного бинда.']},
  {id:'2.0.2',version:'2.0.2',label:'Релиз',tag:'CLASSIC',title:'Bloop 2.0.2',date:'Возвращение Frost',summary:'Интерфейс и механики из 1.7.4, новые мягкие отражения воды без сетки.',changes:['Восстановлен исходный срез Frost перед обновлением Depth.','Сетчатая текстура и клеточный WebGL-шейдер заменены мягкими раздельными водными бликами.','Сохранены айсберг, ледяные переходы, Radmin, DEV и обновления.','Улучшены локальные эффекты без глобального свечения курсора.']}, 
  {id:'2.0.1',version:'2.0.1',label:'Релиз',tag:'GLACIER',title:'Bloop 2.0.1',date:'Детализация льда и воды',summary:'Развитие North: более сложная ледяная кромка, внутренние слои льда, отражения на воде и глубокое окружение.',changes:['Неровная ледяная стена с мелкими сколами, гранями и внутренними прожилками.','Мягкие отражения у поверхности воды и многослойный дальний рельеф.','Согласованные материалы кнопок, чатов и звонка.','Без фотографий, пузырьков, WebGL и изменений сети.']},
@@ -2619,7 +2626,7 @@ function applyWallpaperToChat(wallpaper) {
 }
 function switchChat(contactId) {
   const contact = appState.contacts.find(c => c.id === contactId);
-  if (!contact) { appState.activeContactId = null; $('arctic-chat')?.classList.remove('has-contact'); Polish.closeSearch(); return; }
+  if (!contact) { Polish.beforeSwitch();cancelEditMessage();appState.activeContactId = null;Polish.restoreDraft(null);$('arctic-chat')?.classList.remove('has-contact');return; }
   Polish.beforeSwitch();cancelEditMessage();
   appState.activeContactId=contactId;appState.activeTab=contact.type==='group'?'groups':'contacts';Polish.markRead(contact);if(contact.type==='peer'){contact.ip=preferredRoute(contact);if(contact.ip)ensureContactConnected(contact,null,true)}saveStateToStorage();
   Polish.restoreDraft(contact);

@@ -1,7 +1,7 @@
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=path.join(root,'.polish-test.html'),out=path.join(root,'build','ui-preview');app.setPath('userData',fs.mkdtempSync(path.join(require('node:os').tmpdir(),'bloop-polish-')));app.commandLine.appendSwitch('disable-gpu');
 async function run(){
- const state={user:{nickname:'Тест',friendCode:'BLOOP-AAAA-1111',isRegistered:true},contacts:[{id:'a',type:'peer',name:'Север',friendCode:'BLOOP-BBBB-2222',history:[{id:'m1',sender:'me',msgType:'text',text:'Привет, Север',createdAt:Date.now()}]},{id:'b',type:'peer',name:'Волна',friendCode:'BLOOP-CCCC-3333',history:[]}],incomingRequests:[],activeContactId:'a',activeTab:'contacts'};
+ const state={user:{nickname:'Тест',friendCode:'BLOOP-AAAA-1111',isRegistered:true},contacts:[{id:'a',type:'peer',polishDraft:'Сохранённый черновик',name:'Север',friendCode:'BLOOP-BBBB-2222',history:[{id:'m1',sender:'me',msgType:'text',text:'Привет, Север',createdAt:Date.now()}]},{id:'b',type:'peer',name:'Волна',friendCode:'BLOOP-CCCC-3333',history:[]}],incomingRequests:[],activeContactId:'a',activeTab:'contacts'};
  const seed='<script>localStorage.setItem("bloop_state",'+JSON.stringify(JSON.stringify(state))+');localStorage.setItem("bloop_effects","off");window.testErrors=[];window.addEventListener("error",e=>window.testErrors.push(e.message));window.addEventListener("unhandledrejection",e=>window.testErrors.push(String(e.reason)));</script>';
  fs.writeFileSync(fixture,fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<script src="intro.js"></script>',seed+'<script src="intro.js"></script>'));
  const w=new BrowserWindow({show:false,width:1600,height:900,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
@@ -9,7 +9,7 @@ async function run(){
  const results=await w.webContents.executeJavaScript(`(async()=>{
   await new Promise(r=>setTimeout(r,150));const checks={},i=$('chat-input'),a=appState.contacts.find(c=>c.id==='a'),b=appState.contacts.find(c=>c.id==='b');
   const type=v=>{i.value=v;i.dispatchEvent(new Event('input'))};
-  checks.initial=$('chat-with-name').textContent==='Север';type('Черновик');switchChat('b');checks.blank=!i.value;type('Другой');switchChat('a');checks.draft=i.value==='Черновик';
+  checks.initial=$('chat-with-name').textContent==='Север'&&i.value==='Сохранённый черновик';type('Черновик');switchChat('b');checks.blank=!i.value;type('Другой');switchChat('a');checks.draft=i.value==='Черновик';
   startEditMessage(a.history[0],a);checks.edit=i.value==='Привет, Север'&&!$('btn-send').disabled;cancelEditMessage();checks.restore=i.value==='Черновик';
   $('polish-search').click();$('polish-query').value='север';$('polish-query').dispatchEvent(new Event('input'));checks.search=$('polish-match-count').textContent==='1 / 1'&&!!document.querySelector('.polish-current-match');$('polish-close-search').click();
   Polish.received(b);checks.unread=b.polishUnread===1&&!!document.querySelector('.polish-unread');switchChat('b');checks.read=b.polishUnread===0;
