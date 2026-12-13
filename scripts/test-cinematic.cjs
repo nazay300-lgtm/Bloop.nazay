@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),file=path.join(root,'.cinematic-media-te
 async function run(){
  fs.writeFileSync(file,'<!doctype html><html><body data-bloop-scene="main" data-depth-motion="balanced"><div id="arctic-world"></div><div id="abyss-call-art"></div><script src="cinematic/playback.js"></script></body></html>');
  const win=new BrowserWindow({show:false,width:900,height:540,webPreferences:{contextIsolation:true,backgroundThrottling:false}});
- await win.loadFile(file);
+ await win.loadFile(file);win.showInactive();
  const result=await win.webContents.executeJavaScript(`(async()=>{
   const assertable={};const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function until(fn){for(let i=0;i<100;i++){if(fn())return true;await wait(50)}return false}

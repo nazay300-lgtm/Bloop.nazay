@@ -16,3 +16,7 @@ body:has(#arctic-world.cinematic-ready) .input-pill{background:linear-gradient(1
 /* Keep the decoded still beneath the video and fade only the media, not the UI. */
 .cinematic-environment video{transition:opacity .22s ease-out}.effects-off .cinematic-environment video,body[data-depth-motion=eco] .cinematic-environment video{opacity:0!important;transition:none}
 @media(prefers-reduced-motion:reduce){.cinematic-environment video{opacity:0!important;transition:none}}
+
+/* Tiles must not disappear at the first paint or behind the rendered art. */
+#call-video-grid{z-index:1} .call-top-bar,.call-controls,.dev-call-bar{position:relative;z-index:2}
+.effects-off #call-video-grid>.video-container{animation:none!important;opacity:1!important}
