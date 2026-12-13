@@ -1,0 +1,14 @@
+/* Actual rendered geometry supplies the entire frame. No cutout overlay or mockup UI. */
+.cinematic-ready>.abyss-depth,.cinematic-ready>.glacial-surface,.cinematic-ready>.glacial-floor,.cinematic-ready>.glacial-rays,.cinematic-ready>.glacial-dust,.cinematic-ready>.glacial-ice,.cinematic-ready>.abyss-bubbles,.cinematic-ready>.abyss-cave-right,.cinematic-ready>.living-caustics{display:none!important}
+.cinematic-environment{position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none;background:#062b40}
+.cinematic-environment img,.cinematic-environment video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.cinematic-environment video{opacity:0}.cinematic-playing video{opacity:1}
+body[data-depth-mood=polar] .cinematic-environment{filter:hue-rotate(11deg)}
+body[data-depth-mood=night] .cinematic-environment{filter:brightness(.68)}
+/* Do not alter the proven call grid, contacts, keyboard or profile layout. */
+body:has(#arctic-world.cinematic-ready) .glacier-sidebar{background:linear-gradient(90deg,#062b40b5,#062b405e 70%,transparent)!important}
+body:has(#arctic-world.cinematic-ready) .chat-header-cloud{background:linear-gradient(120deg,#27596d85,#092c42dd)}
+body:has(#arctic-world.cinematic-ready) .message-bubble{background:linear-gradient(145deg,#45798daa,#164359d9);border-color:#b3e2ef66}
+body:has(#arctic-world.cinematic-ready) .user-bubble{background:linear-gradient(145deg,#52859cce,#215a70dc)}
+body:has(#arctic-world.cinematic-ready) .input-pill{background:linear-gradient(150deg,#386a80cb,#0c3045ec)}
+#call-screen:has(#abyss-call-art.cinematic-ready) .call-top-bar{background:linear-gradient(#05263890,transparent)}

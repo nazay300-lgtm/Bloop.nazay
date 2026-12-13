@@ -5,3 +5,5 @@ This branch creates two independent actual Blender/Cycles environments: an icebe
 Preview: `blender -b -P cinematic/render_scene.py -- --scene chat --out cinematic/output --frames 1`.
 The GitHub preview workflow renders each scene and uploads PNG plus editable .blend, without publishing an installer.
 After inspecting the actual stills, render a loop (e.g. --frames 144 --width 1280 --samples 24, estimate runner usage first); encode it with ffmpeg. Use the included integration experiment only after approved frames/video exist. Keep existing functional controls, settings, Radmin, and scene isolation. No claim of visual equivalence until render inspection.
+
+The interface preview job uses the actual rendered PNGs in Electron and captures both UI scenes. Playback is ready for optional WebM loops; poster fallback remains visible with effects off or on playback failure. Only the visible scene plays, and the old GPU water stops when a cinematic scene is available. Generate final video with `bash cinematic/render-loop.sh chat` and `bash cinematic/render-loop.sh call` after inspecting the previews. No stable version change or public installer publication in this branch.

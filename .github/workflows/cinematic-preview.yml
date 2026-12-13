@@ -34,3 +34,40 @@ jobs:
           path: cinematic/output/
           if-no-files-found: error
           retention-days: 7
+
+  interface:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bloop-chat-3D-preview
+          path: cinematic/rendered/chat
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bloop-call-3D-preview
+          path: cinematic/rendered/call
+      - name: Prepare the rendered material
+        run: |
+          mkdir -p cinematic/media
+          cp cinematic/rendered/chat/chat-000.png cinematic/media/chat.png
+          cp cinematic/rendered/call/call-000.png cinematic/media/call.png
+          node --check cinematic/playback.js
+      - run: npm ci
+      - name: Capture actual app UI and run depth checks
+        env:
+          BLOOP_CINEMATIC_PREVIEW: '1'
+        run: xvfb-run -a npx electron scripts/test-depth.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Bloop-cinematic-interface
+          path: build/ui-preview/*.png
+          if-no-files-found: error
+          retention-days: 7

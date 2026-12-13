@@ -7,7 +7,7 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  for(const scene of [world,cave].filter(Boolean)){const ice=scene.querySelector('.glacial-ice');if(ice){const light=document.createElement('div');light.className='ice-inner-light';light.setAttribute('aria-hidden','true');ice.append(light)}}
  const canvas=document.createElement('canvas');canvas.className='living-caustics';canvas.setAttribute('aria-hidden','true');world.append(canvas);
- const blocked=()=>reduced.matches||document.hidden||document.body.classList.contains('effects-off')||document.body.classList.contains('window-hidden');
+ const blocked=()=>document.body.classList.contains('cinematic-active')||reduced.matches||document.hidden||document.body.classList.contains('effects-off')||document.body.classList.contains('window-hidden');
  let gl=null,program=null,buffer=null,res=null,clock=null,texture=null,raf=0,last=0,t=0,initialized=false,failed=false,frames=0,loading=false;
  const source=new Image();source.src='art/surface.webp';
  const vert='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
