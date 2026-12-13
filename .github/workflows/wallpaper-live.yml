@@ -19,9 +19,12 @@ jobs:
       - name: Check engine and actual renderer
         run: |
           node --check live/live-engine.js
+          node --check live/ambient.js
+          node --check scripts/test-ambient.cjs
           node --check live/integration.js
           node --check living-water.js
           npx electron scripts/test-live.cjs
+          npx electron scripts/test-ambient.cjs
           npx electron scripts/test-depth.cjs
       - uses: actions/upload-artifact@v4
         if: always()
