@@ -27,7 +27,7 @@ jobs:
       - name: Check Python syntax
         run: python3 -m py_compile cinematic/render_scene.py
       - name: Render actual scene in Cycles
-        run: blender -b -t 4 -P cinematic/render_scene.py -- --scene ${{ matrix.scene }} --out cinematic/output --width 960 --samples 24 --frames 1
+        run: blender -b -t 4 --python-exit-code 1 -P cinematic/render_scene.py -- --scene ${{ matrix.scene }} --out cinematic/output --width 960 --samples 24 --frames 1
       - uses: actions/upload-artifact@v4
         with:
           name: Bloop-${{ matrix.scene }}-3D-preview

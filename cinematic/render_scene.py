@@ -18,6 +18,7 @@ s.render.engine='CYCLES'
 s.cycles.device='CPU'
 s.cycles.samples=a.samples
 s.cycles.use_denoising=True
+# Distro Blender may be built without OpenImageDenoise; use a higher-sample fallback.
 s.cycles.max_bounces=8
 s.cycles.transmission_bounces=4
 s.cycles.volume_bounces=1
@@ -159,6 +160,14 @@ def animate(phase):
 for i in range(a.frames):
     animate(2*pi*i/max(1,a.frames))
     s.render.filepath=os.path.abspath(os.path.join(a.out,f'{a.scene}-{i:03d}.png'))
-    bpy.ops.render.render(write_still=True)
+    try:
+        bpy.ops.render.render(write_still=True)
+    except RuntimeError as err:
+        if 'denois' not in str(err).lower():raise
+        print('Denoiser unavailable; retrying without denoising',flush=True)
+        s.cycles.use_denoising=False
+        s.cycles.samples=max(a.samples,64)
+        bpy.ops.render.render(write_still=True)
+    if not os.path.isfile(s.render.filepath):raise RuntimeError('Missing rendered frame')
 if a.frames==1:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(a.out,a.scene+'.blend')))
