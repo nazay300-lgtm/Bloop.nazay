@@ -288,8 +288,8 @@ function preferredRoute(c){
  const online=Internet.routeFor(c?.friendCode);
  if(online&&peers.get(online)?.dataChannel?.readyState==='open')return online;
  const nearby=nearbyUsers.get(c?.friendCode);
- if(nearby?.ip)return nearby.ip;
  if(Internet.enabled&&online&&Internet.status!=='offline'&&Internet.status!=='collision')return online;
+ if(nearby?.ip)return nearby.ip;
  if(c?.lanIP)return c.lanIP;
  if(Internet.enabled&&online)return online;
  return c?.ip&&!Internet.codeFor(c.ip)?c.ip:null;
@@ -1186,7 +1186,7 @@ function showIncomingCall(peer) {
   incomingOfferData = { peer, kind: 'direct' };
   $('incoming-call-subtitle').textContent = 'Индивидуальный звонок';
   $('incoming-caller-name').textContent=peer.friendName||peer.pendingInitiatorName||'Пользователь';
-  openModal('incoming-call-modal');
+  openModal('incoming-call-modal');window.api?.notify?.('Входящий звонок',peer.friendName||peer.pendingInitiatorName||'Друг звонит');
 }
 
 function showGroupCallInvite(peer) {
@@ -1194,7 +1194,7 @@ function showGroupCallInvite(peer) {
   incomingOfferData = { peer, kind: 'group', groupId: g.groupId, groupName: g.groupName };
   $('incoming-call-subtitle').textContent = `Группа: ${g.groupName || '—'}`;
   $('incoming-caller-name').textContent = `Звонок от ${g.initiatorName || 'Пользователя'}`;
-  openModal('incoming-call-modal');
+  openModal('incoming-call-modal');window.api?.notify?.('Групповой звонок',g.groupName||'Группа');
 }
 
 function declineCall() {
@@ -2138,6 +2138,8 @@ function setupEventListeners() {
   for (const id of ['arctic-find','arctic-empty-find']) if ($(id)) $(id).onclick = find;
   $('input-nickname')?.setAttribute('maxlength','32');
   if ($('btn-quit-app')) $('btn-quit-app').onclick = () => window.api?.quitApp();
+  window.api?.getBackgroundSettings?.().then(s=>{const keep=$('background-keep'),startup=$('background-startup');keep.checked=s.keep;keep.disabled=!s.available;startup.checked=s.startup;startup.disabled=!s.canStartup;keep.onchange=()=>window.api.setBackgroundSettings({keep:keep.checked}).catch(()=>showToast('Не удалось изменить настройку'));startup.onchange=()=>window.api.setBackgroundSettings({startup:startup.checked}).catch(()=>showToast('Не удалось изменить автозапуск'))}).catch(()=>{});
+  window.api?.onWindowVisible?.(v=>document.body.classList.toggle('window-hidden',!v));
   if ($('main-player-name')) $('main-player-name').onclick = openUserProfile;
   if ($('main-player-avatar')) $('main-player-avatar').onclick = openUserProfile;
 

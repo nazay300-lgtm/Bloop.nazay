@@ -74,7 +74,7 @@
 
             </div>
           </div>
-          <button id="btn-quit-app" class="tiny-quit-btn">Выйти</button>
+          <button id="btn-quit-app" class="tiny-quit-btn">Выйти полностью</button>
         </div>
 
         <div class="chat-container" id="arctic-chat">
@@ -308,7 +308,7 @@
         <div class="settings-sidebar">
           <button class="settings-tab active" data-tab="binds">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="margin-right:12px;"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
-            Бинды
+            Общие
           </button>
           <button class="settings-tab" data-tab="friends">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="margin-right:12px;"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
@@ -326,7 +326,7 @@
         </div>
 
         <div class="settings-content">
-          <div id="settings-tab-binds" class="settings-pane active"><label class="internet-opt motion-option"><input type="checkbox" id="arctic-effects" checked> Водные и ледяные эффекты</label>
+          <div id="settings-tab-binds" class="settings-pane active"><div class="settings-section"><label class="internet-opt"><input id="background-keep" type="checkbox"> Оставаться на связи при закрытии окна</label><label class="internet-opt" style="margin-top:10px"><input id="background-startup" type="checkbox"> Запускать с Windows</label><p class="setting-explain">Bloop работает в трее. Полный выход доступен через меню значка.</p></div><label class="internet-opt motion-option"><input type="checkbox" id="arctic-effects" checked> Водные и ледяные эффекты</label>
             <div class="bind-row">
               <span class="bind-label">Микрофон (вкл/выкл)</span>
               <span class="bind-value" id="bind-mic-display">Не задан</span>

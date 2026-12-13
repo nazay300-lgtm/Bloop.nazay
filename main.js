@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, desktopCapturer, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, session, desktopCapturer, Menu, Tray, nativeImage, Notification, dialog } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -8,7 +8,19 @@ const dgram = require('dgram');
 let autoUpdater = null;
 try { ({ autoUpdater } = require('electron-updater')); } catch (error) { console.warn('electron-updater is not installed yet. Run npm install.', error.message); }
 
-let win;
+let win,tray,quitting=false,keepBackground=true,notifiedTray=false;
+const single=app.requestSingleInstanceLock();
+if(!single)app.quit();
+app.on('second-instance',()=>showBloop());
+function showBloop(){if(!win||win.isDestroyed())return;if(win.isMinimized())win.restore();win.show();win.focus()}
+function bgPath(){return path.join(app.getPath('userData'),'background.json')}
+function makeTray(){
+ try{keepBackground=JSON.parse(fs.readFileSync(bgPath(),'utf8')).keep!==false}catch{}
+ try{const img=nativeImage.createFromPath(path.join(__dirname,'logo.png')).resize({width:24,height:24});if(img.isEmpty()){keepBackground=false;return}
+ tray=new Tray(img);tray.setToolTip('Bloop');tray.setContextMenu(Menu.buildFromTemplate([{label:'Открыть Bloop',click:showBloop},{label:'Выйти полностью',click:()=>{quitting=true;app.quit()}}]));tray.on('click',showBloop)
+ }catch(e){keepBackground=false;console.warn(e.message)}
+}
+app.on('before-quit',()=>{quitting=true});
 let wss = null;
 let discoverySocket = null;
 let discoveryProfile = { nickname: '', friendCode: '', version: 1 };
@@ -173,19 +185,24 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: true,
+      backgroundThrottling:false,
       preload: path.join(__dirname, 'preload.js')
     },
+    show: !process.argv.includes('--background')||!tray,
     autoHideMenuBar: true,
     backgroundColor: '#04090e'
   });
   win.setMenu(null);
   win.setMenuBarVisibility(false);
-  win.loadFile(path.join(__dirname, 'index.html'));
+  win.loadFile(path.join(__dirname,'index.html'));
+  win.on('close',e=>{if(quitting||!keepBackground||!tray)return;e.preventDefault();win.hide();if(!notifiedTray&&Notification.isSupported()){notifiedTray=true;new Notification({title:'Bloop остаётся на связи',body:'Полный выход доступен через значок в трее.'}).show()}});
+  win.on('hide',()=>toRenderer('window-visible',false));win.on('minimize',()=>toRenderer('window-visible',false));win.on('show',()=>toRenderer('window-visible',true));win.on('restore',()=>toRenderer('window-visible',true));win.webContents.on('did-finish-load',()=>toRenderer('window-visible',win.isVisible()&&!win.isMinimized()));
 }
 
 app.whenReady().then(() => {
   // У приложения нет системного меню: Alt и Shift+Alt не должны раскрывать пункты меню.
-  Menu.setApplicationMenu(null);
+  if(!single)return;
+  Menu.setApplicationMenu(null);makeTray();
 
   // микрофон и показ экрана разрешаем, остальное — нет
   session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
@@ -194,10 +211,13 @@ app.whenReady().then(() => {
 
   // В Electron getDisplayMedia без этого обработчика не работает вообще.
   // Отдаём основной экран.
-  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-    desktopCapturer.getSources({ types: ['screen'] })
-      .then((sources) => callback(sources.length ? { video: sources[0] } : {}))
-      .catch(() => callback({}));
+  session.defaultSession.setDisplayMediaRequestHandler(async(request,callback)=>{
+    try{if(!request.userGesture||!win||win.isDestroyed()){callback({});return}
+    const sources=(await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:0,height:0}})).slice(0,18);
+    if(!sources.length){callback({});return}
+    const r=await dialog.showMessageBox(win,{type:'question',title:'Демонстрация экрана',message:'Что показать?',detail:'Выбери экран или окно. Звук системы не передаётся.',buttons:[...sources.map(s=>s.name.slice(0,90)),'Отмена'],cancelId:sources.length,defaultId:sources.length,noLink:true});
+    callback(r.response<sources.length?{video:sources[r.response]}:{});
+    }catch{callback({})}
   });
 
   startServer();
@@ -205,6 +225,11 @@ app.whenReady().then(() => {
   createWindow();
 
   ipcMain.handle('get-app-version', () => app.getVersion());
+  const startupArgs=['--background'];
+  const startup=()=>process.platform==='win32'&&app.isPackaged?app.getLoginItemSettings({args:startupArgs}).openAtLogin:false;
+  ipcMain.handle('get-background-settings',()=>({keep:keepBackground,available:!!tray,startup:startup(),canStartup:process.platform==='win32'&&app.isPackaged}));
+  ipcMain.handle('set-background-settings',(event,s)=>{if(typeof s?.keep==='boolean'){keepBackground=s.keep&&!!tray;fs.writeFileSync(bgPath(),JSON.stringify({keep:keepBackground}))}if(typeof s?.startup==='boolean'&&process.platform==='win32'&&app.isPackaged)app.setLoginItemSettings({openAtLogin:s.startup,args:startupArgs});return {keep:keepBackground,startup:startup()}});
+  ipcMain.on('bloop-notification',(event,d)=>{if(!win||win.isDestroyed()||(win.isVisible()&&!win.isMinimized()&&win.isFocused())||!Notification.isSupported())return;const n=new Notification({title:String(d?.title||'Bloop').slice(0,80),body:String(d?.body||'').slice(0,180)});n.on('click',showBloop);n.show()});
   // Auto-updates are available only in the installed/packaged build.
   if (autoUpdater) {
     autoUpdater.autoDownload = true;
@@ -216,6 +241,7 @@ app.whenReady().then(() => {
     let updateReady = false;
     ipcMain.handle('install-update', () => {
       if (!app.isPackaged || !updateReady) return { ok: false };
+      quitting=true;
       setImmediate(() => autoUpdater.quitAndInstall(false, true));
       return { ok: true };
     });
@@ -320,6 +346,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on('quit-app', () => {
+    quitting=true;
     if (wss) try { wss.close(); } catch (e) {}
     if (discoverySocket) { try { discoverySocket.close(); } catch (e) {} discoverySocket = null; }
     outgoingPeers.forEach(ws => { try { ws.close(); } catch (e) {} });
@@ -328,7 +355,7 @@ app.whenReady().then(() => {
   });
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();else showBloop();
   });
 });
 
