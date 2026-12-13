@@ -1857,9 +1857,10 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'2.0.8',version:'1.1',build:'2.0.8',label:'Арктическое обновление',tag:'UPDATE',title:'Bloop 1.1',date:'13 декабря 2026',summary:'Обновлённая визуальная среда и реакции интерфейса.',changes:['Динамическая анимация волн и бликов.','Дополнительные ледяные грани, трещины и подсветка айсберга.','Локальные эффекты наведения на контакты, вкладки и кнопки звонка.']},
  {id:'2.0.7',version:'1.0',build:'2.0.7',label:'Первый релиз',tag:'RELEASE',title:'Bloop 1.0',date:'Первый официальный релиз',summary:'Bloop — личный мессенджер для общения с друзьями в общей сети Radmin VPN.',changes:['Личные и групповые чаты, файлы, черновики, поиск и закреплённые переписки.','Голосовые и видеозвонки, демонстрация экрана и управление звуком.','Фирменная арктическая среда, живые отражения воды, ледяной переход и настройки движения.','Автоматическое обнаружение участников сети и обновление приложения.']}
 ];
-function publicBloopVersion(version){return version==='2.0.7'?'1.0':String(version||'');}
+function publicBloopVersion(version){return version==='2.0.8'?'1.1':version==='2.0.7'?'1.0':String(version||'');}
 
 let installedBloopVersion = '';
 function renderReleaseHistory() {

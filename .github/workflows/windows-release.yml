@@ -31,6 +31,7 @@ jobs:
           node --check radmin-net.js
           node --check call-layout.js
           node --check living-water.js
+          node --check ocean-optics.js
           node --check frost-scenes.js
           node --check polish.js
           node --check motion.js
