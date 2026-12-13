@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),r=require('../radmin-net');
+const vpn={family:'IPv4',internal:false,address:'26.12.34.56',netmask:'255.0.0.0'};
+assert.equal(r.findAdapter({'Ethernet':[vpn]}),null);
+assert.equal(r.findAdapter({'Radmin VPN':[vpn]}).address,vpn.address);
+assert.equal(r.findAdapter({'Famatech Radmin VPN Ethernet Adapter':[{...vpn,address:'192.168.1.2'}]}),null);
+assert(!r.isVpnIP('26.0.0.999'));assert(!r.isVpnIP('192.168.0.4'));
+const packet=Buffer.from(JSON.stringify({type:'bloop-radmin',version:2,friendCode:'BLOOP-ABCD-1234',nickname:'Север'}));
+assert.equal(r.parsePresence(packet,'26.12.34.57',{address:vpn.address,friendCode:'BLOOP-AAAA-2222'}).nickname,'Север');
+assert.equal(r.parsePresence(packet,'192.168.0.4',{address:vpn.address}),null);
+const c=(ip)=>({type:'candidate',candidate:{candidate:'candidate:1 1 udp 2122260223 '+ip+' 12345 typ host'}});
+assert(r.cleanSignal(c(vpn.address),vpn.address));assert.equal(r.cleanSignal(c('192.168.1.2'),vpn.address),null);
+assert.equal(r.cleanSignal(c('26.8.8.8'),vpn.address),null);
+const offer={type:'offer',sdp:{type:'offer',sdp:'v=0\r\na='+c(vpn.address).candidate.candidate+'\r\na='+c('192.168.1.2').candidate.candidate+'\r\n'}};
+assert(r.cleanSignal(offer,vpn.address).sdp.sdp.includes(vpn.address));assert(!r.cleanSignal(offer,vpn.address).sdp.sdp.includes('192.168'));
+console.log('Radmin adapter, discovery and ICE filtering tests OK');

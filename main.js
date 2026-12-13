@@ -1,10 +1,12 @@
-const { app, BrowserWindow, ipcMain, session, desktopCapturer, Menu, Tray, nativeImage, Notification, dialog, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, session, desktopCapturer, Menu, Tray, nativeImage, Notification, dialog } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const WebSocket = require('ws');
 const dgram = require('dgram');
+const Radmin=require('./radmin-net');
+app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns');
 let autoUpdater = null;
 try { ({ autoUpdater } = require('electron-updater')); } catch (error) { console.warn('electron-updater is not installed yet. Run npm install.', error.message); }
 
@@ -21,163 +23,83 @@ function makeTray(){
  }catch(e){keepBackground=false;console.warn(e.message)}
 }
 app.on('before-quit',()=>{quitting=true});
-let wss = null;
-let discoverySocket = null;
-let discoveryProfile = { nickname: '', friendCode: '', version: 1 };
-const seenLanPeers = new Map();
-const DISCOVERY_PORT = 45888;
-const outgoingPeers = new Map();   // ip -> ws (мы подключились)
-const incomingClients = new Map(); // ip -> ws (подключились к нам)
-
-function normalizeIP(ip) {
-  if (!ip) return '';
-  return String(ip).replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
+let wss=null,discoverySocket=null,sendSocket=null,adapter=null,networkTimer=null,transportReady=false;
+let discoveryProfile={nickname:'',friendCode:'',knownIPs:[]};
+const seenLanPeers=new Map(),outgoingPeers=new Map(),incomingClients=new Map();
+const DISCOVERY_PORT=45888, SIGNAL_PORT=8080, MULTICAST='239.255.77.77';
+function normalizeIP(ip){return String(ip||'').replace(/^::ffff:/,'')}
+function getLocalIPs(){const a=Radmin.findAdapter(os.networkInterfaces());return a?[a]:[]}
+function getLocalIP(){return adapter?.address||''}
+function toRenderer(channel,payload){if(win&&!win.isDestroyed())win.webContents.send(channel,payload)}
+function netStatus(){return {connected:!!adapter,ready:transportReady,address:adapter?.address||'',peers:seenLanPeers.size}}
+function emitStatus(){toRenderer('radmin-status',netStatus())}
+function attachHeartbeat(ws){ws.isAlive=true;ws.on('pong',()=>ws.isAlive=true);ws.on('error',()=>{})}
+function noConnectionsLeft(ip){return !outgoingPeers.has(ip)&&!incomingClients.has(ip)}
+function socketMessage(ip,message){
+ if(!adapter||!Radmin.isVpnIP(ip))return;
+ let d;try{d=JSON.parse(message.toString())}catch{return}
+ const clean=Radmin.cleanSignal(d,ip);if(clean)toRenderer('ws-message',{ip,msg:JSON.stringify(clean)});
 }
-
-function getLocalIPs() {
-  const interfaces = os.networkInterfaces();
-  const addresses = [];
-  for (const [name, entries] of Object.entries(interfaces)) {
-    for (const iface of (entries || [])) {
-      if (iface.family === 'IPv4' && !iface.internal && !iface.address.startsWith('169.254.')) {
-        addresses.push({ name, address: iface.address, netmask: iface.netmask });
-      }
-    }
-  }
-  return addresses;
+function startServer(){
+ const local=adapter.address;
+ const server=new WebSocket.Server({host:local,port:SIGNAL_PORT,maxPayload:128*1024,perMessageDeflate:false});wss=server;
+ const beat=setInterval(()=>{server.clients.forEach(c=>{if(c.isAlive===false)return c.terminate();c.isAlive=false;try{c.ping()}catch{c.terminate()}})},15000);
+ server.once('close',()=>clearInterval(beat));
+ server.on('listening',()=>{if(wss!==server)return;transportReady=true;emitStatus()});
+ server.on('connection',(ws,req)=>{
+  const ip=normalizeIP(req.socket.remoteAddress);
+  if(wss!==server||!Radmin.isVpnIP(ip)||ip===local||normalizeIP(req.socket.localAddress)!==local){ws.terminate();return}
+  attachHeartbeat(ws);const old=incomingClients.get(ip);incomingClients.set(ip,ws);if(old&&old!==ws)old.terminate();
+  toRenderer('ws-connected',{role:'server',ip,local});
+  ws.on('message',m=>socketMessage(ip,m));ws.on('close',()=>{if(incomingClients.get(ip)===ws)incomingClients.delete(ip);if(noConnectionsLeft(ip))toRenderer('ws-disconnected',{ip})});
+ });
+ server.on('error',err=>{if(wss!==server)return;transportReady=false;emitStatus();console.warn('Radmin signaling:',err.message)});
 }
-
-function getLocalIP() {
-  // Сохраняем прежний API, но предпочитаем частные IPv4-адреса.
-  const addresses = getLocalIPs();
-  const preferred = addresses.find(({ address }) =>
-    /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address)
-  );
-  return (preferred || addresses[0] || {}).address || '127.0.0.1';
+function sendPresence(target){
+ if(!adapter||!sendSocket||!Radmin.validCode(discoveryProfile.friendCode))return;
+ const payload=Buffer.from(JSON.stringify({type:'bloop-radmin',version:2,nickname:discoveryProfile.nickname||'Пользователь',friendCode:discoveryProfile.friendCode}));
+ try{sendSocket.send(payload,DISCOVERY_PORT,target,()=>{})}catch{}
 }
-
-function validIPv4(value) {
-  const parts = String(value || '').split('.');
-  return parts.length === 4 && parts.every((part) =>
-    /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255
-  );
+function announceLanPresence(){
+ if(!adapter)return;
+ sendPresence('26.255.255.255');sendPresence(MULTICAST);
+ for(const ip of new Set([...discoveryProfile.knownIPs,...Array.from(seenLanPeers.values(),p=>p.ip)]))if(Radmin.isVpnIP(ip)&&ip!==adapter.address)sendPresence(ip);
 }
-
-function attachHeartbeat(ws) {
-  ws.isAlive = true;
-  ws.on('pong', () => { ws.isAlive = true; });
-  ws.on('error', (err) => console.warn('WebSocket error:', err.message));
+function startLanDiscovery(){
+ const local=adapter.address;
+ const receiver=dgram.createSocket({type:'udp4',reuseAddr:true}),sender=dgram.createSocket('udp4');discoverySocket=receiver;sendSocket=sender;
+ receiver.on('error',e=>console.warn('Radmin discovery:',e.message));sender.on('error',e=>console.warn('Radmin announcement:',e.message));
+ receiver.on('message',(buffer,remote)=>{
+  if(receiver!==discoverySocket||!adapter||!Radmin.validCode(discoveryProfile.friendCode))return;
+  const p=Radmin.parsePresence(buffer,normalizeIP(remote.address),{...discoveryProfile,address:local});if(!p)return;
+  const old=seenLanPeers.get(p.friendCode);
+  if(old&&old.ip!==p.ip&&Date.now()-old.lastSeen<15000)return;
+  const other=[...seenLanPeers.values()].find(x=>x.ip===p.ip&&x.friendCode!==p.friendCode&&Date.now()-x.lastSeen<15000);if(other)return;
+  if(!old&&seenLanPeers.size>=64)return;
+  seenLanPeers.set(p.friendCode,p);toRenderer('lan-peer-found',p);
+  if(!old||old.ip!==p.ip)sendPresence(p.ip);
+ });
+ // Receive broadcast/multicast on the VPN address range; all sends are bound to the Radmin adapter.
+ receiver.bind(DISCOVERY_PORT,'0.0.0.0',()=>{if(receiver!==discoverySocket)return;try{receiver.addMembership(MULTICAST,local)}catch{}});
+ sender.bind(0,local,()=>{if(sender!==sendSocket)return;try{sender.setBroadcast(true);sender.setMulticastInterface(local);sender.setMulticastTTL(1)}catch{}announceLanPresence()});
 }
-
-function toRenderer(channel, payload) {
-  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+function stopNetwork(){
+ transportReady=false;
+ const server=wss;wss=null;if(server){for(const c of server.clients)c.terminate();try{server.close()}catch{}}
+ for(const map of [outgoingPeers,incomingClients]){for(const s of map.values())try{s.terminate()}catch{}map.clear()}
+ for(const sock of [discoverySocket,sendSocket])if(sock)try{sock.close()}catch{}
+ discoverySocket=null;sendSocket=null;
+ for(const p of seenLanPeers.values())toRenderer('lan-peer-lost',{friendCode:p.friendCode,ip:p.ip});seenLanPeers.clear();
 }
-
-// true, если с этим IP не осталось ни одного живого соединения
-function noConnectionsLeft(ip) {
-  return !outgoingPeers.has(ip) && !incomingClients.has(ip);
+function refreshRadmin(){
+ const next=Radmin.findAdapter(os.networkInterfaces());
+ if(next?.address!==adapter?.address){stopNetwork();adapter=next;if(adapter){startServer();startLanDiscovery()}emitStatus()}
+ if(adapter){
+  announceLanPresence();
+  for(const [code,p] of seenLanPeers)if(Date.now()-p.lastSeen>18000){seenLanPeers.delete(code);toRenderer('lan-peer-lost',{friendCode:code,ip:p.ip})}
+ }
 }
-
-function startServer() {
-  if (wss) { try { wss.close(); } catch (e) {} }
-  wss = new WebSocket.Server({ host: '0.0.0.0', port: 8080, maxPayload: 32 * 1024 * 1024, perMessageDeflate: false });
-
-  const heartbeat = setInterval(() => {
-    if (!wss) return;
-    wss.clients.forEach((client) => {
-      if (client.isAlive === false) return client.terminate();
-      client.isAlive = false;
-      try { client.ping(); } catch (_) { client.terminate(); }
-    });
-  }, 15000);
-  wss.once('close', () => clearInterval(heartbeat));
-
-  wss.on('connection', (ws, req) => {
-    const remoteIP = normalizeIP(req.socket.remoteAddress);
-    attachHeartbeat(ws);
-    const localIP = normalizeIP(req.socket.localAddress);
-
-    // тот же друг переподключился — старое соединение тихо заменяем
-    const old = incomingClients.get(remoteIP);
-    if (old && old !== ws) { old._replaced = true; try { old.close(); } catch (e) {} }
-    incomingClients.set(remoteIP, ws);
-
-    toRenderer('ws-connected', { role: 'server', ip: remoteIP, local: localIP });
-
-    ws.on('message', (message) => {
-      toRenderer('ws-message', { ip: remoteIP, msg: message.toString() });
-    });
-    ws.on('close', () => {
-      if (incomingClients.get(remoteIP) === ws) incomingClients.delete(remoteIP);
-      if (!ws._replaced && noConnectionsLeft(remoteIP)) toRenderer('ws-disconnected', { ip: remoteIP });
-    });
-    ws.on('error', (err) => console.warn('incoming error:', err.message));
-  });
-
-  wss.on('error', (err) => {
-    console.error('WS server error:', err.message);
-    toRenderer('ws-error', { ip: '', msg: 'Сервер: ' + err.message });
-  });
-}
-
-
-function startLanDiscovery() {
-  if (discoverySocket) { try { discoverySocket.close(); } catch (_) {} }
-  discoverySocket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
-  discoverySocket.on('error', (err) => console.warn('LAN discovery:', err.message));
-  discoverySocket.on('message', (buffer, remote) => {
-    let packet;
-    try { packet = JSON.parse(buffer.toString('utf8')); } catch (_) { return; }
-    if (!packet || packet.type !== 'bloop-discovery' || packet.version !== 1) return;
-    if (!packet.friendCode || packet.friendCode === discoveryProfile.friendCode) return;
-    const ip = normalizeIP(remote.address);
-    if (!validIPv4(ip) || ip.startsWith('127.') || ip.startsWith('169.254.')) return;
-    const peer = {
-      ip,
-      nickname: String(packet.nickname || 'Пользователь').slice(0, 32),
-      friendCode: String(packet.friendCode).slice(0, 40),
-      lastSeen: Date.now()
-    };
-    seenLanPeers.set(peer.friendCode, peer);
-    toRenderer('lan-peer-found', peer);
-  });
-  discoverySocket.bind(DISCOVERY_PORT, '0.0.0.0', () => {
-    try { discoverySocket.setBroadcast(true); } catch (_) {}
-    announceLanPresence();
-  });
-  const timer = setInterval(() => {
-    if (!discoverySocket) return clearInterval(timer);
-    announceLanPresence();
-    const cutoff = Date.now() - 15000;
-    for (const [code, peer] of seenLanPeers) {
-      if (peer.lastSeen < cutoff) {
-        seenLanPeers.delete(code);
-        toRenderer('lan-peer-lost', { friendCode: code, ip: peer.ip });
-      }
-    }
-  }, 4000);
-}
-
-function announceLanPresence() {
-  if (!discoverySocket || !discoveryProfile.friendCode) return;
-  const payload = Buffer.from(JSON.stringify({
-    type: 'bloop-discovery', version: 1,
-    nickname: discoveryProfile.nickname || 'Пользователь',
-    friendCode: discoveryProfile.friendCode
-  }));
-  const targets = new Set(['255.255.255.255']);
-  for (const iface of getLocalIPs()) {
-    const ip = iface.address.split('.').map(Number);
-    const mask = iface.netmask.split('.').map(Number);
-    if (ip.length !== 4 || mask.length !== 4) continue;
-    const broadcast = ip.map((v, i) => (v & mask[i]) | (255 ^ mask[i])).join('.');
-    targets.add(broadcast);
-  }
-  for (const target of targets) {
-    try { discoverySocket.send(payload, DISCOVERY_PORT, target, () => {}); } catch (_) {}
-  }
-}
-
+function startRadmin(){refreshRadmin();networkTimer=setInterval(refreshRadmin,4000)}
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600,
@@ -220,14 +142,10 @@ app.whenReady().then(() => {
     }catch{callback({})}
   });
 
-  startServer();
-  startLanDiscovery();
   createWindow();
+  startRadmin();
 
   ipcMain.handle('get-app-version', () => app.getVersion());
-  const vaultPath=path.join(app.getPath('userData'),'cloud-account.bin');
-  ipcMain.handle('cloud-vault-read',()=>{if(!fs.existsSync(vaultPath))return null;if(!safeStorage.isEncryptionAvailable())throw Error('Хранилище Windows недоступно');return JSON.parse(safeStorage.decryptString(fs.readFileSync(vaultPath)))});
-  ipcMain.handle('cloud-vault-write',(_,v)=>{if(!safeStorage.isEncryptionAvailable())throw Error('Хранилище Windows недоступно');if(!v||! /^[a-f0-9]{64}$/.test(v.token)||! /^[a-z0-9_]{3,24}$/.test(v.username))throw Error('Некорректные данные аккаунта');fs.writeFileSync(vaultPath,safeStorage.encryptString(JSON.stringify({username:v.username,token:v.token})));return true});
   const startupArgs=['--background'];
   const startup=()=>process.platform==='win32'&&app.isPackaged?app.getLoginItemSettings({args:startupArgs}).openAtLogin:false;
   ipcMain.handle('get-background-settings',()=>({keep:keepBackground,available:!!tray,startup:startup(),canStartup:process.platform==='win32'&&app.isPackaged}));
@@ -265,77 +183,35 @@ app.whenReady().then(() => {
     ipcMain.handle('check-for-updates', () => ({ status: 'unavailable', message: 'Модуль обновлений не установлен. Выполните npm install.' }));
   }
 
-  ipcMain.handle('set-discovery-profile', (event, profile) => {
-    discoveryProfile = {
-      nickname: String(profile?.nickname || '').slice(0, 32),
-      friendCode: String(profile?.friendCode || '').slice(0, 40),
-      version: 1
-    };
-    announceLanPresence();
-    return { ok: true };
+  ipcMain.handle('set-discovery-profile',(event,p)=>{
+    discoveryProfile={nickname:String(p?.nickname||'').trim().slice(0,32),friendCode:Radmin.validCode(p?.friendCode)?p.friendCode:'',knownIPs:Array.isArray(p?.knownIPs)?[...new Set(p.knownIPs.filter(Radmin.isVpnIP))].slice(0,64):[]};
+    announceLanPresence();return {ok:true};
   });
-  ipcMain.handle('get-lan-peers', () => Array.from(seenLanPeers.values()).filter(p => Date.now() - p.lastSeen < 15000));
-
-  ipcMain.handle('get-local-ip', () => getLocalIP());
-  ipcMain.handle('get-local-ips', () => getLocalIPs());
-
-  ipcMain.handle('connect-to-peer', (event, ip) => {
-    const normIP = normalizeIP(ip);
-    if (!validIPv4(normIP)) return { error: 'Введите корректный IPv4-адрес устройства в локальной сети или VPN.' };
-    if (normIP === '0.0.0.0') return { error: 'Адрес 0.0.0.0 нельзя использовать для подключения.' };
-    // уже есть соединение в любую сторону — второе не нужно
-    if (outgoingPeers.has(normIP) || incomingClients.has(normIP)) return { already: true };
-    try {
-      const ws = new WebSocket(`ws://${normIP}:8080`, { handshakeTimeout: 5000, maxPayload: 32 * 1024 * 1024, perMessageDeflate: false });
-      attachHeartbeat(ws);
-      outgoingPeers.set(normIP, ws);
-
-      let opened = false;
-      const connectTimer = setTimeout(() => {
-        if (!opened && ws.readyState !== WebSocket.OPEN) {
-          try { ws.terminate(); } catch (_) {}
-          toRenderer('ws-error', { ip: normIP, msg: 'Истекло время подключения. Проверьте IP, VPN/LAN и правило брандмауэра для TCP-порта 8080.' });
-        }
-      }, 6500);
-      ws.on('open', () => {
-        opened = true;
-        clearTimeout(connectTimer);
-        const local = normalizeIP(ws._socket && ws._socket.localAddress);
-        toRenderer('ws-connected', { role: 'client', ip: normIP, local });
-      });
-      ws.on('close', () => clearTimeout(connectTimer));
-      ws.on('message', (message) => {
-        toRenderer('ws-message', { ip: normIP, msg: message.toString() });
-      });
-      ws.on('error', (err) => {
-        toRenderer('ws-error', { ip: normIP, msg: 'Не удалось подключиться: ' + err.message });
-      });
-      ws.on('close', () => {
-        if (outgoingPeers.get(normIP) === ws) outgoingPeers.delete(normIP);
-        if (noConnectionsLeft(normIP)) toRenderer('ws-disconnected', { ip: normIP });
-      });
-      return { ok: true };
-    } catch (e) {
-      toRenderer('ws-error', { ip: normIP, msg: e.message });
-      return { error: e.message };
-    }
+  ipcMain.handle('get-lan-peers',()=>[...seenLanPeers.values()]);
+  ipcMain.handle('get-radmin-status',()=>netStatus());
+  ipcMain.handle('refresh-radmin',()=>{refreshRadmin();return netStatus()});
+  ipcMain.handle('get-local-ip',()=>getLocalIP());ipcMain.handle('get-local-ips',()=>getLocalIPs());
+  ipcMain.handle('connect-to-peer',(event,ip)=>{
+    ip=normalizeIP(ip);const local=adapter?.address;
+    if(!local||!transportReady)return {error:'Подключись к общей сети Radmin VPN'};
+    if(!Radmin.isVpnIP(ip)||ip===local||![...seenLanPeers.values()].some(p=>p.ip===ip))return {error:'Пользователь пока не обнаружен в Radmin'};
+    if([outgoingPeers.get(ip),incomingClients.get(ip)].some(w=>w&&(w.readyState===WebSocket.OPEN||w.readyState===WebSocket.CONNECTING)))return {already:true};
+    try{
+      const ws=new WebSocket('ws://'+ip+':'+SIGNAL_PORT,{localAddress:local,handshakeTimeout:5000,maxPayload:128*1024,perMessageDeflate:false});outgoingPeers.set(ip,ws);attachHeartbeat(ws);
+      ws.on('open',()=>{if(adapter?.address!==local){ws.terminate();return}toRenderer('ws-connected',{role:'client',ip,local})});
+      ws.on('message',m=>socketMessage(ip,m));
+      ws.on('close',()=>{if(outgoingPeers.get(ip)===ws)outgoingPeers.delete(ip);if(noConnectionsLeft(ip))toRenderer('ws-disconnected',{ip})});
+      return {ok:true};
+    }catch{return {error:'Не удалось установить соединение через Radmin'}}
   });
-
-  ipcMain.on('send-ws-message', (event, { ip, msg }) => {
-    const normIP = normalizeIP(ip);
-    const target = outgoingPeers.get(normIP) || incomingClients.get(normIP);
-    if (target && target.readyState === WebSocket.OPEN) {
-      try { target.send(msg); } catch (e) { console.warn('send error:', e); }
-    }
+  ipcMain.on('send-ws-message',(event,{ip,msg})=>{
+    if(!adapter||!Radmin.isVpnIP(ip)||typeof msg!=='string'||msg.length>128*1024)return;
+    let d;try{d=JSON.parse(msg)}catch{return}
+    const clean=Radmin.cleanSignal(d,adapter.address);if(!clean)return;
+    const target=[outgoingPeers.get(ip),incomingClients.get(ip)].find(w=>w?.readyState===WebSocket.OPEN);
+    if(target)try{target.send(JSON.stringify(clean))}catch{}
   });
-
-  ipcMain.on('disconnect-from-peer', (event, ip) => {
-    const normIP = normalizeIP(ip);
-    [outgoingPeers.get(normIP), incomingClients.get(normIP)].forEach((ws) => {
-      if (ws) { try { ws.close(); } catch (e) {} }
-    });
-  });
-
+  ipcMain.on('disconnect-from-peer',(event,ip)=>{for(const w of [outgoingPeers.get(ip),incomingClients.get(ip)])if(w)try{w.terminate()}catch{}});
   // СОХРАНЕНИЕ МЕДИАФАЙЛОВ НА ДИСК
   ipcMain.handle('save-media', async (event, { buffer, ext }) => {
     const mediaDir = path.join(app.getPath('userData'), 'media');
@@ -350,10 +226,7 @@ app.whenReady().then(() => {
 
   ipcMain.on('quit-app', () => {
     quitting=true;
-    if (wss) try { wss.close(); } catch (e) {}
-    if (discoverySocket) { try { discoverySocket.close(); } catch (e) {} discoverySocket = null; }
-    outgoingPeers.forEach(ws => { try { ws.close(); } catch (e) {} });
-    incomingClients.forEach(ws => { try { ws.close(); } catch (e) {} });
+    clearInterval(networkTimer);stopNetwork();
     app.quit();
   });
 
@@ -363,7 +236,6 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  if (wss) try { wss.close(); } catch (e) {}
-  if (discoverySocket) { try { discoverySocket.close(); } catch (e) {} discoverySocket = null; }
+  clearInterval(networkTimer);stopNetwork();
   if (process.platform !== 'darwin') app.quit();
 });
