@@ -60,6 +60,10 @@ jobs:
           cp cinematic/rendered/call/call-000.png cinematic/media/call.png
           node --check cinematic/playback.js
       - run: npm ci
+      - name: Configure Electron sandbox on the isolated Linux runner
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - name: Capture actual app UI and run depth checks
         env:
           BLOOP_CINEMATIC_PREVIEW: '1'
