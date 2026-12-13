@@ -973,6 +973,7 @@ function getVideoSender(peer) {
 async function toggleCamera() {
   if (!isInCall) return showToast('Сначала начните звонок');
   const button = $('btn-camera');
+  if(button.disabled)return;button.disabled=true;
   try {
     if (cameraStream) {
       const cameraTrack = cameraStream.getVideoTracks()[0];
@@ -1039,7 +1040,7 @@ async function toggleCamera() {
     console.error('Camera toggle failed:', error);
     if (cameraStream) { cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; }
     showToast(error?.name === 'NotAllowedError' ? 'Разрешите доступ к камере' : 'Не удалось включить камеру. Проверьте разрешение на доступ.');
-  }
+  }finally{button.disabled=false}
 }
 
 async function sendMediaToPeer(peer) {
@@ -1504,6 +1505,7 @@ function sendCallChatMessage() {
 async function toggleScreenShare() {
   const btnShare = $('btn-share-screen');
   const btnStop = $('btn-stop-share');
+  if(btnShare.disabled)return;
 
   if (screenStream) {
     const oldStream = screenStream;
@@ -1528,6 +1530,7 @@ async function toggleScreenShare() {
 
   try {
     if(!isInCall)return showToast('Сначала начни звонок');
+    btnShare.disabled=true;
     const session=callSessionId,captured=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:30,max:30}},audio:false});
     if(!isInCall||session!==callSessionId){captured.getTracks().forEach(t=>t.stop());return;}screenStream=captured;
     const track = screenStream.getVideoTracks()[0];
@@ -1587,7 +1590,7 @@ async function toggleScreenShare() {
     btnShare.style.display = 'flex';
     btnStop.style.display = 'none';
     showToast(e?.name === 'NotAllowedError' ? 'Доступ к демонстрации экрана отменён' : 'Не удалось начать демонстрацию экрана');
-  }
+  }finally{btnShare.disabled=false}
 }
 
 function copyCallLink() {
@@ -1847,6 +1850,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'1.7.1',version:'1.7.1',label:'Релиз',tag:'GLACIAL',title:'Bloop 1.7.1',date:'Полировка нового интерфейса',summary:'Исправлена изоляция экрана звонка, добавлена проверка компоновки Electron.',changes:['Плавный световой перелив на стеклянных элементах без слежения за курсором.','Защита от повторного запуска захвата камеры и экрана.','Проверка фиксированной сетки при разных размерах окна.']},
  {id:'1.7.0',version:'1.7.0',label:'Релиз',tag:'GLACIAL',title:'Bloop 1.7.0',date:'Новый дизайн',summary:'Стеклянный интерфейс, световая сцена и фиксированная сетка звонка.',changes:['Вода, цельная ледяная форма вдоль края, каустика и световые переливы.','Звонок без прокрутки с большой областью демонстрации.','Камера и чат в панели управления.','Удалено свечение курсора. Radmin и DEV сохранены.']},
  {id:'1.6.0',version:'1.6.0',label:'Релиз',tag:'RADMIN',title:'Bloop 1.6.0',date:'Частная сеть',summary:'Bloop работает через общую закрытую сеть Radmin VPN. Облачная регистрация и ручной поиск по коду удалены.',changes:['Автоматическое обнаружение участников через VPN-адаптер.','Сохранение чатов и профилей, группы и голосовые звонки без отдельного хоста.','Индикация подключения и автоматическое восстановление.','Сохранены DEV-режим, вода, эффекты и автообновление.']},
  {id:'1.5.0',version:'1.5.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.5.0',date:'Каталог и оптика',summary:'Подготовлено подключение глобального каталога; улучшены отражения льда и курсора.',changes:['Сетевой аккаунт и поиск по уникальному @юзернейму после развёртывания сервера.','Серверные заявки в друзья и запросы перезвонить.','Оптимизированная частота синхронизации для четырёх пользователей.','Движущийся свет, переливы на гранях льда и мягкий отклик на курсор.']},

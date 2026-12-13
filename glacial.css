@@ -26,3 +26,21 @@
 @media(max-width:1000px){.call-top-bar{gap:10px}.call-brand{padding-right:10px}.call-quality{max-width:150px}.call-ctrl-btn{font-size:10px}.glacier-sidebar{padding-left:18px;padding-right:12px}.call-chat-panel{width:290px}}
 .effects-off .glacial-surface,.effects-off .glacial-floor,.effects-off .glacial-rays,.effects-off .glacial-dust,.effects-off #call-video-grid>.video-container:before{display:none}.effects-off .share-emblem{animation:none}.ambient-paused [class^=glacial-],.window-hidden [class^=glacial-],.ambient-paused .share-emblem,.window-hidden .share-emblem,.ambient-paused .video-container:before,.window-hidden .video-container:before{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){[class^=glacial-],.share-emblem,.video-container:before{animation:none!important}}
+
+/* Keep the ocean visible through the call, never the chat underneath it. */
+body:has(#call-screen:not(.hidden)) #main-scene{visibility:hidden}
+body:has(#call-screen:not(.hidden)) .glacial-ice{opacity:.65}
+#call-video-grid>.video-container.focused{grid-area:1 / 1 / -1 / -1!important}
+#call-video-grid>.video-container:has(video) video{border-radius:inherit}
+#call-video-grid .dev-share-image{gap:clamp(5px,2cqh,12px)}
+#call-video-grid[data-layout=share]>.video-container:not(.main-share):not(.focused){gap:4px}
+#call-video-grid[data-layout=share]>.video-container:not(.main-share) .call-avatar-large{width:clamp(27px,min(43cqh,30cqw),104px)}
+#call-video-grid[data-layout=share]>.video-container:not(.main-share) .participant-name{font-size:clamp(10px,9cqh,14px)}
+#call-video-grid>.video-container.focused .call-avatar-large{width:clamp(70px,20cqh,180px)}
+/* Light glides along the glass; never follows the pointer. */
+.input-pill,.contact-item.active,.controls-center{position:relative;isolation:isolate}
+.input-pill:after,.contact-item.active:after,.controls-center:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:linear-gradient(115deg,transparent 36%,#dcf9ff14 47%,transparent 58%);background-size:250% 100%;animation:glass-lustre 12s linear infinite}
+@keyframes glass-lustre{0%{background-position:130% 0}70%,100%{background-position:-100% 0}}
+.effects-off .input-pill:after,.effects-off .contact-item.active:after,.effects-off .controls-center:after{display:none}
+.window-hidden .input-pill:after,.window-hidden .contact-item.active:after,.window-hidden .controls-center:after,.ambient-paused .input-pill:after,.ambient-paused .contact-item.active:after,.ambient-paused .controls-center:after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.input-pill:after,.contact-item.active:after,.controls-center:after{animation:none!important}}
