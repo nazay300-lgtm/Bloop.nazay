@@ -20,7 +20,7 @@ function rememberDraft(){
  if(text)drafts[visibleChat]=text;else delete drafts[visibleChat];
  clearTimeout(draftTimer);draftTimer=setTimeout(()=>put('bloop_depth_drafts',drafts),350);
 }
-function restoreDraft(){const c=active();$('chat-input').value=c&&typeof drafts[c.id]==='string'?drafts[c.id]:'';updateComposer()}
+function restoreDraft(){const c=active();$('chat-input').value=c&&typeof drafts[c.id]==='string'?drafts[c.id].slice(0,16000):'';updateComposer()}
 function clearDraft(c){delete drafts[c.id];put('bloop_depth_drafts',drafts);updateComposer()}
 function updateComposer(){const input=$('chat-input'),n=input.value.length;$('depth-characters').textContent=n>1200?n+' / 16000':'';$('depth-draft-note').textContent=n&&!editingMsgId?'Черновик':'';$('btn-send').disabled=!input.value.trim();$('btn-send').classList.toggle('ready-send',!!input.value.trim());}
 function inputChanged(){rememberDraft();updateComposer()}
@@ -35,7 +35,7 @@ function dayKey(n){if(!Number.isFinite(n))return '';const d=new Date(n);if(!Numb
 function daySeparator(chat,msg){const key=dayKey(msg.createdAt);if(!key)return;const last=chat.lastElementChild;if(last?.dataset.day===key)return;const d=new Date(msg.createdAt),today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);const el=document.createElement('div');el.className='depth-day';el.dataset.day=key;el.textContent=key===dayKey(today.getTime())?'Сегодня':key===dayKey(yesterday.getTime())?'Вчера':d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});chat.append(el)}
 function decorateMessage(row,msg,c){row.dataset.day=dayKey(msg.createdAt);if(!api.rebuilding)row.classList.add('depth-arrival');if(msg.msgType!=='text')return;const actions=document.createElement('div');actions.className='depth-message-actions';
  const btn=(title,label,fn)=>{const b=document.createElement('button');b.type='button';b.title=title;b.setAttribute('aria-label',title);b.textContent=label;b.onclick=e=>{e.stopPropagation();fn()};actions.append(b)};
- btn('Копировать текст','⧉',()=>{window.api?.writeClipboard(String(msg.text));showToast('Текст скопирован')});if(msg.sender==='me')btn('Редактировать','✎',()=>startEditMessage(msg,c));row.append(actions)}
+ btn('Копировать текст','⧉',()=>{if(window.api?.writeClipboard){window.api.writeClipboard(String(msg.text));showToast('Текст скопирован')}else showToast('Буфер обмена недоступен')});if(msg.sender==='me')btn('Редактировать','✎',()=>startEditMessage(msg,c));row.append(actions)}
 function closeSearch(){const panel=$('depth-search-panel');if(!panel)return;panel.classList.add('hidden');$('depth-query').value='';$('chat-messages').querySelectorAll('.depth-match,.depth-current-match').forEach(el=>el.classList.remove('depth-match','depth-current-match'));matchIndex=0}
 function openSearch(){if(!active())return;$('depth-search-panel').classList.remove('hidden');$('depth-query').focus();$('depth-query').select();search(false)}
 function search(jump=true,step=0){const q=$('depth-query').value.trim().toLocaleLowerCase(),c=active();const ids=new Set(q?(c?.history||[]).filter(m=>m.msgType==='text'&&String(m.text).toLocaleLowerCase().includes(q)).map(m=>m.id):[]);const matches=[];$('chat-messages').querySelectorAll('.message-bubble').forEach(el=>{const hit=ids.has(el.dataset.msgId);el.classList.toggle('depth-match',hit);el.classList.remove('depth-current-match');if(hit)matches.push(el)});matchIndex=matches.length?(matchIndex+step+matches.length)%matches.length:0;$('depth-match-count').textContent=q?(matches.length?(matchIndex+1)+' / '+matches.length:'Нет совпадений'):'';$('depth-prev').disabled=$('depth-next').disabled=!matches.length;if(matches.length){matches[matchIndex].classList.add('depth-current-match');if(jump)matches[matchIndex].scrollIntoView({block:'center',behavior:'auto'})}}
@@ -58,7 +58,7 @@ function setup(){
  window.addEventListener('beforeunload',()=>{rememberDraft();put('bloop_depth_drafts',drafts)});
  window.addEventListener('focus',clearRead);
  new MutationObserver(clearRead).observe(document.body,{attributes:true,attributeFilter:['data-bloop-scene','class']});
- new MutationObserver(()=>{const n=$('call-video-grid').querySelectorAll(':scope > .video-container:not(.screen-share)').length;$('depth-call-count').textContent=n?n+' в звонке':''}).observe($('call-video-grid'),{childList:true});
+ new MutationObserver(()=>{const n=$('call-video-grid').querySelectorAll(':scope > .video-container:not(#my-screen-container):not(#dev-share-tile)').length;$('depth-call-count').textContent=n?n+' в звонке':''}).observe($('call-video-grid'),{childList:true});
  document.addEventListener('keydown',e=>{if(e.isComposing||isCapturingBind||document.querySelector('.modal-overlay.active')||BloopScenes.phase!=='idle')return;
  if(BloopScenes.current==='call'){if(e.key==='Escape'){if(!$('call-settings-panel').classList.contains('hidden'))closeCallSettings();else if(isCallChatOpen())$('call-chat-panel').classList.add('hidden');}return}
  if(e.ctrlKey&&!e.altKey&&e.code==='KeyK'){e.preventDefault();$('contact-filter').focus();$('contact-filter').select()}

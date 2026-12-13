@@ -1415,7 +1415,7 @@ function renderParticipantMuteList() {
 
 function minimizeCall() {
   if(!isInCall)return;
-  BloopScenes.show('mini');
+  closeCallSettings();$('call-chat-panel').classList.add('hidden');BloopScenes.show('mini');
   $('mini-call-title').textContent = callTitle || 'Звонок';
   $('mini-call-timer').textContent = $('call-timer').textContent || '00:00';
   setMuteUI(isMuted);
@@ -1851,6 +1851,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'1.8.1',version:'1.8.1',label:'Релиз',tag:'DEPTH',title:'Bloop 1.8.1',date:'Проверка удобства',summary:'Полировка большого обновления Depth и тесты реального интерфейса.',changes:['Редактирование корректно активирует отправку.','Панели звонка закрываются при сворачивании.','Проверки черновиков, избранного, поиска и DEV-звонка в Electron.']},
  {id:'1.8.0',version:'1.8.0',label:'Релиз',tag:'DEPTH',title:'Bloop 1.8.0',date:'Глубина',summary:'Улучшения чатов, звонков, управления и живой арктической среды.',changes:['Три режима освещения и три уровня эффектов.','Избранные чаты, черновики, непрочитанные, поиск и быстрые действия.','Индивидуальная громкость, отключение входящего звука и выбор качества демонстрации.','Новые эффекты отправки, даты, активные состояния, клавиатурные сокращения.']},
  {id:'1.7.4',version:'1.7.4',label:'Релиз',tag:'FROST',title:'Bloop 1.7.4',date:'Ледяной переход',summary:'Независимые сцены, замерзание стекла при переходе и более ясные элементы звонка.',changes:['Главный интерфейс полностью отключён при полноэкранном звонке.','Иней закрывает сцену перед переключением и тает после него.','Сворачивание не сбрасывает таймер или медиапотоки.','Уточнены состояния кнопок, чат и настройки открываются отдельно.']},
  {id:'1.7.3',version:'1.7.3',label:'Релиз',tag:'LIVING WATER',title:'Bloop 1.7.3',date:'Живая вода и лёд',summary:'Динамические водяные преломления, свет внутри айсберга и локальные реакции интерфейса.',changes:['Анимируемая водяная каустика с GPU и CSS-резервом.','Свет перемещается внутри ледяной стены, её форма сохраняется.','Разные реакции карточек, кнопок, сообщений и поля ввода.','Ограничена частота отрисовки, эффекты останавливаются в фоне.']},
@@ -2399,7 +2400,7 @@ function startEditMessage(msg, contact) {
   Depth.rememberDraft();editingMsgId = msg.id;
   $('chat-input').value = msg.text;
   $('chat-input').focus();
-  $('edit-message-banner').classList.remove('hidden');
+  $('edit-message-banner').classList.remove('hidden');Depth.inputChanged();
   autoResizeInput();
 }
 function deleteMessage(msg, contact, forAll) {

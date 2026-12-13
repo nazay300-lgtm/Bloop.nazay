@@ -32,3 +32,5 @@ body[data-depth-motion=eco] #arctic-world:after,body[data-depth-motion=eco] .gla
 .toast{border:1px solid #a2d8e8a0;border-radius:12px;background:linear-gradient(140deg,#205973f5,#0d3148fa);box-shadow:0 7px 25px #031c2c7a;padding:12px 16px}
 @media(max-width:1000px){.depth-header-actions{gap:4px}.depth-call-count{display:none}.depth-header-actions .icon-btn{width:36px}.depth-message-actions button{width:24px;height:27px}.depth-chat-frame>.chat-messages{padding-left:0;padding-right:0}}
 @media(prefers-reduced-motion:reduce){#arctic-world:after,.depth-empty-orb,.depth-arrival .message-bubble,.depth-unread{animation:none!important}}
+
+@media(max-width:1000px){.conversation-identity{flex:1}.conversation-title{min-width:0}.conversation-title>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

@@ -35,6 +35,7 @@ jobs:
           node --check depth.js
           node scripts/test-call-layout.js
           npx electron scripts/test-electron-layout.cjs
+          npx electron scripts/test-depth.cjs
           node scripts/check-arctic.js
           node scripts/test-radmin.js
       - name: Build Windows installer
