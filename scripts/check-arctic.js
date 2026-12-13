@@ -16,3 +16,5 @@ assert(html.includes('frost-scenes.js')&&html.includes('frost-scenes.css'));asse
 assert(html.includes('depth.js')&&html.includes('depth.css'));for(const id of ['depth-pin','depth-search','depth-query','depth-motion','depth-mood','depth-deafen','depth-share-quality','depth-latest'])assert(ids.includes(id),'missing '+id);console.log('Depth controls present');
 
 assert(html.includes('north.css')&&html.includes('north-motion.js')&&!html.includes('living-water.js')&&!html.includes('abyss.css'));for(const path of ['north-ice.svg','north-field.svg'])assert(fs.readFileSync(path,'utf8').includes('<svg'));assert(!/WebGL|getContext\(/.test(fs.readFileSync('north-motion.js','utf8')));console.log('North original art and lightweight motion contracts OK');
+
+const ice=fs.readFileSync('north-ice.svg','utf8'),water=fs.readFileSync('north-field.svg','utf8');assert(ice.includes('id="marble"')&&ice.includes('id="frost"')&&(ice.match(/<path /g)||[]).length>250);assert(water.includes('id="ripples"')&&water.includes('id="water"')&&water.includes('id="bank2"'));console.log('Glacier detailed vector materials present');

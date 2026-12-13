@@ -13,7 +13,7 @@ async function run(){
  await win.loadFile(fixture);win.showInactive();
  // Capture the actual UI, with a local fixture rather than personal user data.
  win.setContentSize(1600,900);await win.webContents.executeJavaScript("(async()=>{await new Promise(r=>setTimeout(r,150));switchChat('a')})()");await capture(win,'main');
- await win.webContents.executeJavaScript("(async()=>{startDevCall();await new Promise(r=>setTimeout(r,150));toggleDevShare()})()");await capture(win,'call');
+ await win.webContents.executeJavaScript("(async()=>{startDevCall();await new Promise(r=>setTimeout(r,150));toggleDevShare()})()");const painted=await win.webContents.executeJavaScript(`(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));BloopCallLayout.apply($('call-video-grid'));return [...$('call-video-grid').children].every(t=>{const r=t.getBoundingClientRect(),s=getComputedStyle(t);return r.width>10&&r.height>10&&s.visibility==='visible'&&s.display!=='none'&&Number(s.opacity)>.9})})()`);assert(painted,'Call tiles visible before screenshot');await capture(win,'call');
  await win.webContents.executeJavaScript("(async()=>{endCall();switchChat('a')})()");win.setContentSize(1280,720);
  const result=await win.webContents.executeJavaScript(`(async()=>{
   await new Promise(r=>setTimeout(r,150));
