@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1000" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="ice" x1="0" y1="0" x2="1" y2=".85"><stop stop-color="#c5d9e3"/><stop offset=".29" stop-color="#7d9caf"/><stop offset=".73" stop-color="#426c83"/><stop offset="1" stop-color="#214658"/></linearGradient>
+ <linearGradient id="edge" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e3f5fc"/><stop offset=".45" stop-color="#a3c4d7"/><stop offset="1" stop-color="#477b95"/></linearGradient>
+ <linearGradient id="depth" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#061b2b" stop-opacity="0"/><stop offset="1" stop-color="#061b2b" stop-opacity=".64"/></linearGradient>
+ <clipPath id="shape"><path d="M0 0H362L384 75 350 164 381 237 345 319 365 412 332 489 357 568 320 659 347 731 313 815 339 893 292 1000H0Z"/></clipPath>
+</defs>
+<g clip-path="url(#shape)">
+<path fill="url(#ice)" d="M0 0H400V1000H0z"/>
+<g fill="#e4f5fa" opacity=".22"><path d="M0 0 138 0 87 194 0 230Z"/><path d="M138 0 265 0 212 146 87 194Z"/><path d="M265 0 362 0 384 75 212 146Z"/><path d="M0 230 87 194 149 337 0 415Z"/><path d="M212 146 350 164 381 237 268 278Z"/><path d="M149 337 268 278 224 475 91 520Z"/><path d="M0 630 91 520 144 722 0 800Z"/><path d="M224 475 332 489 357 568 252 629Z"/><path d="M144 722 252 629 313 815 196 871Z"/></g>
+<g fill="#0b2c43" opacity=".25"><path d="M87 194 212 146 268 278 149 337Z"/><path d="M268 278 345 319 365 412 224 475Z"/><path d="M0 415 149 337 91 520 0 630Z"/><path d="M91 520 224 475 252 629 144 722Z"/><path d="M252 629 320 659 347 731 313 815Z"/><path d="M0 800 144 722 196 871 87 1000 0 1000Z"/><path d="M196 871 313 815 339 893 292 1000 87 1000Z"/></g>
+<g fill="none" stroke="#e4f4fb" stroke-opacity=".25" stroke-width="1.1"><path d="M0 230 87 194 212 146 384 75M87 194 149 337 91 520 144 722 196 871 87 1000M0 415 149 337 268 278 381 237M212 146 268 278 224 475 91 520M224 475 332 489M0 630 91 520M0 800 144 722 252 629 357 568M252 629 313 815 196 871 339 893"/><path d="M46 0 60 97 38 172 87 194M265 0 251 66 212 146M345 319 306 363 365 412M0 885 60 876 87 1000"/></g>
+<path fill="url(#depth)" d="M0 0H400V1000H0Z"/>
+</g>
+<path d="M362 0 384 75 350 164 381 237 345 319 365 412 332 489 357 568 320 659 347 731 313 815 339 893 292 1000" fill="none" stroke="url(#edge)" stroke-width="2.5" opacity=".85"/>
+</svg>

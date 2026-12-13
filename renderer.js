@@ -159,19 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('main-player-avatar').innerHTML = `<img src="${defaultAvatar}">`;
   }
 
-  BloopIntro.play({
-    registered: !!isReg,
-    onArrived: () => {
-      if (!isReg) return;
-      // Автоматическое переподключение убрано — коннект ручной через ПКМ → Подключиться
-      const subC = $('submarine-container');
-      if (subC) {
-        subC.style.display = 'block';
-        setTimeout(() => $('submarine').classList.add('animate'), 500);
-        setTimeout(() => { subC.style.display = 'none'; }, 6000);
-      }
-    }
-  });
+  BloopIntro.play({ registered: !!isReg });
 });
 
 /* ============================================================
@@ -231,7 +219,7 @@ function renderNearbyUsers() {
   const list = $('nearby-users-list');
   if (!list) return;
   const query = String($('nearby-search')?.value || '').trim().toLocaleLowerCase();
-  const users = [...nearbyUsers.values()].filter(u => u.friendCode !== appState.user.friendCode && u.nickname.toLocaleLowerCase().includes(query));
+  const users = [...nearbyUsers.values()].filter(u => u.friendCode !== appState.user.friendCode && (u.nickname.toLocaleLowerCase().includes(query.replace(/^@/, '')) || String(u.friendCode).toLocaleLowerCase().includes(query.replace(/^@/, ''))));
   list.innerHTML = '';
   if (!users.length) {
     const empty = document.createElement('p');
@@ -797,7 +785,7 @@ async function startGroupCall() {
   if (reachable.length === 0) return showToast('Друзья пока не обнаружены в сети');
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     groupCall = {
       groupId: contact.id, groupName: contact.name,
       initiatorCode: appState.user.friendCode,
@@ -833,7 +821,7 @@ async function acceptGroupInvite(info) {
   if (!g) return;
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     isInCall = true;
     isMuted = false;
     callChatMessages = [];
@@ -920,7 +908,7 @@ async function startCall() {
   if (!peer.dataChannel || peer.dataChannel.readyState !== 'open') return showToast('Канал не готов');
 
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     isInCall = true;
     isMuted = false;
     callChatMessages = [];
@@ -954,7 +942,7 @@ async function acceptCall() {
   try {
     await peer.pc.setRemoteDescription(new RTCSessionDescription(peer.pendingOffer));
     await flushPendingCandidates(peer);
-    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
     const incomingContact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === peer.pendingOfferFrom);
     await sendMediaToPeer(peer);
     const answer = await peer.pc.createAnswer();
@@ -1798,6 +1786,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+  { id: '1.1.0', version: '1.1.0', label: 'Релиз', tag: 'ARCTIC', title: 'Bloop 1.1.0 Arctic', date: 'Новый визуальный слой', summary: 'Новая арктическая сцена и интерфейс; существующие профили и сетевой движок сохранены.', changes: ['Погружение с поверхности воды и новая ледяная стена.', 'Переработаны профиль, контакты, группы, чат, звонки и настройки.', 'Поиск по имени и коду друга в доступной сети.', 'Анимации с учётом системного режима уменьшенного движения.'] },
   { id: '1.0.1', version: '1.0.1', label: 'Релиз', tag: 'UPDATE', title: 'Bloop 1.0.1', date: 'Исправление обновлений', summary: 'Технический выпуск: внешний вид и связь пока не изменены.', changes: ['Фактическая версия приложения вместо статического текста.', 'Проверка обновлений через публичный стабильный канал GitHub.', 'Кнопка установки загруженного обновления.'] },
   { id: '1.0.0-beta.1', version: '1.0.0-beta.1', label: 'Релиз', tag: 'BETA', title: 'Bloop 1.0.0-beta.1', date: 'Автоматическая сборка', summary: 'Проверка публикации установщика.', changes: ['Автоматическая сборка и публикация через GitHub Actions.'] },
   { id: '1.0.0-beta', version: '1.0.0-beta.0', label: 'Релиз', tag: 'BETA', title: 'Bloop 1.0.0 Beta', date: 'Первый публичный бета-релиз', summary: 'Базовая версия мессенджера для тестирования в локальной сети и общей VPN-сети.', changes: ['Чаты, контакты и группы.', 'Голосовые и видеозвонки, групповые звонки и демонстрация экрана.', 'Автоматическое обнаружение пользователей в локальной сети.', 'Добавлена страница истории обновлений и инфраструктура проверки релизов. Источник GitHub нужно настроить перед публикацией.'] }
@@ -1954,6 +1943,9 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
+  const find = () => { renderNearbyUsers(); openModal('find-user-modal'); };
+  for (const id of ['arctic-find','arctic-empty-find']) if ($(id)) $(id).onclick = find;
+  $('input-nickname')?.setAttribute('maxlength','32');
   if ($('btn-quit-app')) $('btn-quit-app').onclick = () => window.api?.quitApp();
   if ($('main-player-name')) $('main-player-name').onclick = openUserProfile;
   if ($('main-player-avatar')) $('main-player-avatar').onclick = openUserProfile;
@@ -2536,7 +2528,7 @@ function applyWallpaperToChat(wallpaper) {
 }
 function switchChat(contactId) {
   const contact = appState.contacts.find(c => c.id === contactId);
-  if (!contact) { appState.activeContactId = null; return; }
+  if (!contact) { appState.activeContactId = null; $('arctic-chat')?.classList.remove('has-contact'); return; }
   appState.activeContactId = contactId;
   cancelEditMessage();
   renderActiveTab();
@@ -2566,6 +2558,7 @@ function switchChat(contactId) {
   }
 }
 function renderActiveTab() {
+  $('arctic-chat')?.classList.toggle('has-contact', !!appState.contacts.find(c => c.id === appState.activeContactId));
   if (appState.activeTab === 'groups') renderGroups();
   else renderContacts();
 }
@@ -2620,7 +2613,7 @@ function renderGroups() {
     img.src = defaultAvatar;
     img.className = 'avatar-ai';
     const s = document.createElement('span');
-    s.textContent = `👥 ${g.name}`;
+    s.textContent = g.name;
     el.appendChild(img); el.appendChild(s);
     list.appendChild(el);
   });

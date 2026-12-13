@@ -1,0 +1,10 @@
+const fs=require('fs'),assert=require('assert/strict');
+const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('renderer.js','utf8'),css=fs.readFileSync('styles.css','utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length,'duplicate ids');
+for(const id of ['stage-1','stage-2','stage-3','arctic-find','arctic-empty-find','arctic-chat','contact-list','btn-create-group-inline','call-screen','btn-mute','btn-share-screen','btn-end-call','btn-check-updates','btn-install-update']) assert(ids.includes(id),'missing '+id);
+assert(!html.includes('design-refresh.css')&&!html.includes('intro.css'));
+assert(fs.existsSync('logo.png')&&fs.existsSync('ice-wall.svg'));
+assert(css.includes('prefers-reduced-motion'));
+assert(js.includes("getAppVersion"));
+console.log('Arctic UI static contract OK');
