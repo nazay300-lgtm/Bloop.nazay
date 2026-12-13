@@ -1,7 +1,6 @@
-
 {
   "name": "bloop",
-  "version": "1.0.0-beta.0",
+  "version": "1.0.0-beta.1",
   "description": "Bloop Messenger - Fast Local Network Messenger",
   "main": "main.js",
   "author": "Bloop Developer",
