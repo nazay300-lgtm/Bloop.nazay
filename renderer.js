@@ -792,7 +792,7 @@ async function startGroupCall() {
     console.error('Group call start failed:', e);
     if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
     isInCall = false; groupCall = null;
-    $('call-screen')?.classList.add('hidden');
+    BloopScenes.show('main');
     showToast(e?.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону' : 'Не удалось начать групповой звонок');
   }
 }
@@ -840,7 +840,7 @@ async function acceptGroupInvite(info) {
     console.error('Accept group call failed:', e);
     if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
     isInCall = false; groupCall = null;
-    $('call-screen')?.classList.add('hidden');
+    BloopScenes.show('main');
     showToast(e?.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону' : 'Не удалось подключиться к групповому звонку');
     sendOverChannel(peer, { type: 'call_rejected' });
   }
@@ -914,7 +914,7 @@ async function startCall() {
     isInCall = false; groupCall = null;
     const peer = contact?.ip ? peers.get(contact.ip) : null;
     if (peer) { peer.inCall = false; document.querySelector(`[data-peer-ip="${peer.ip}"]`)?.remove(); }
-    $('call-screen')?.classList.add('hidden');
+    BloopScenes.show('main');
     showToast(e?.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону' : 'Не удалось начать звонок');
   }
 }
@@ -952,7 +952,7 @@ async function acceptCall() {
     console.error('accept error', e);
     if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
     isInCall = false;
-    $('call-screen')?.classList.add('hidden');
+    BloopScenes.show('main');
     showToast('Не удалось подключить звонок. Проверьте сеть и разрешения.');
   }
 }
@@ -1098,8 +1098,7 @@ function endCall(silent = false) {
   if ($('btn-share-screen')) $('btn-share-screen').style.display = 'flex';
   if ($('btn-stop-share')) $('btn-stop-share').style.display = 'none';
 
-  $('call-screen').classList.add('hidden');
-  $('mini-call').classList.add('hidden');
+  BloopScenes.show('main');
   $('call-settings-panel').classList.add('hidden');
   $('call-chat-panel').classList.add('hidden');
   clearInterval(callTimerInterval);
@@ -1137,8 +1136,7 @@ function endCall(silent = false) {
 let callSessionId=0;
 function openCallScreen() {
   callSessionId++;
-  $('call-screen').classList.remove('hidden');
-  $('mini-call').classList.add('hidden');
+  BloopScenes.show('call');
   $('call-video-grid').innerHTML = '';
   $('call-title').textContent = callTitle || 'Звонок';
   $('mini-call-title').textContent = callTitle || 'Звонок';
@@ -1358,6 +1356,7 @@ function setMuteUI(muted) {
   $('btn-unmute').style.display = muted ? 'flex' : 'none';
   const miniBtn = $('mini-btn-mute');
   if (miniBtn) {
+    miniBtn.setAttribute('aria-pressed',String(muted));miniBtn.title=muted?'Включить микрофон':'Выключить микрофон';
     miniBtn.querySelector('.icon-unmuted').style.display = muted ? 'none' : 'block';
     miniBtn.querySelector('.icon-muted').style.display = muted ? 'block' : 'none';
   }
@@ -1371,7 +1370,8 @@ function toggleMute() {
 }
 
 function openCallSettings() {
-  $('call-settings-panel').classList.remove('hidden');
+  const panel=$('call-settings-panel');if(!panel.classList.contains('hidden')){closeCallSettings();return;}
+  $('call-chat-panel').classList.add('hidden');panel.classList.remove('hidden');
   $('master-volume').value = String(Math.round(callSettings.masterVolume * 100));
   $('master-vol-label').textContent = Math.round(callSettings.masterVolume * 100) + '%';
   renderParticipantMuteList();
@@ -1414,15 +1414,14 @@ function renderParticipantMuteList() {
 }
 
 function minimizeCall() {
-  $('call-screen').classList.add('hidden');
-  $('mini-call').classList.remove('hidden');
+  if(!isInCall)return;
+  BloopScenes.show('mini');
   $('mini-call-title').textContent = callTitle || 'Звонок';
   $('mini-call-timer').textContent = $('call-timer').textContent || '00:00';
   setMuteUI(isMuted);
 }
 function expandCall() {
-  $('mini-call').classList.add('hidden');
-  $('call-screen').classList.remove('hidden');
+  if(isInCall)BloopScenes.show('call');
 }
 
 function setupMiniCallDrag() {
@@ -1459,7 +1458,7 @@ function toggleCallChat() {
   if (!panel) return;
   if (isCallChatOpen()) panel.classList.add('hidden');
   else {
-    panel.classList.remove('hidden');
+    $('call-settings-panel').classList.add('hidden');panel.classList.remove('hidden');
     renderCallChatMessages();
     setTimeout(() => $('call-chat-input').focus(), 50);
   }
@@ -1850,6 +1849,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'1.7.4',version:'1.7.4',label:'Релиз',tag:'FROST',title:'Bloop 1.7.4',date:'Ледяной переход',summary:'Независимые сцены, замерзание стекла при переходе и более ясные элементы звонка.',changes:['Главный интерфейс полностью отключён при полноэкранном звонке.','Иней закрывает сцену перед переключением и тает после него.','Сворачивание не сбрасывает таймер или медиапотоки.','Уточнены состояния кнопок, чат и настройки открываются отдельно.']},
  {id:'1.7.3',version:'1.7.3',label:'Релиз',tag:'LIVING WATER',title:'Bloop 1.7.3',date:'Живая вода и лёд',summary:'Динамические водяные преломления, свет внутри айсберга и локальные реакции интерфейса.',changes:['Анимируемая водяная каустика с GPU и CSS-резервом.','Свет перемещается внутри ледяной стены, её форма сохраняется.','Разные реакции карточек, кнопок, сообщений и поля ввода.','Ограничена частота отрисовки, эффекты останавливаются в фоне.']},
  {id:'1.7.2',version:'1.7.2',label:'Релиз',tag:'GLACIAL',title:'Bloop 1.7.2',date:'Восстановление референса',summary:'Цельная ледяная боковая стена, мягкие подводные лучи и обновлённая композиция.',changes:['Айсберг теперь занимает всю боковую панель, а не узкую полоску.','Убрана прямоугольная рамка бокового меню.','Каустика приглушена и сосредоточена у поверхности.','Масштаб профилей, кнопок и сообщений приведён к референсу.']},
  {id:'1.7.1',version:'1.7.1',label:'Релиз',tag:'GLACIAL',title:'Bloop 1.7.1',date:'Полировка нового интерфейса',summary:'Исправлена изоляция экрана звонка, добавлена проверка компоновки Electron.',changes:['Плавный световой перелив на стеклянных элементах без слежения за курсором.','Защита от повторного запуска захвата камеры и экрана.','Проверка фиксированной сетки при разных размерах окна.']},

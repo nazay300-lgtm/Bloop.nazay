@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="glacial.css">
 <link rel="stylesheet" href="living-water.css">
+<link rel="stylesheet" href="frost-scenes.css">
   <meta name="color-scheme" content="dark">
 </head>
 <body>
@@ -176,7 +177,7 @@
         <button class="call-link-btn" id="btn-call-messages" title="Чат звонка">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
         </button>
-        <button class="call-link-btn" id="btn-call-minimize" title="Свернуть">
+        <button class="call-link-btn" id="btn-call-minimize" title="Вернуться в чат, не завершая звонок" aria-label="Вернуться в чат, не завершая звонок">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
         </button>
         
@@ -190,7 +191,7 @@
         <span>Микрофон</span></button>
         <button class="call-ctrl-btn" id="btn-unmute" style="display:none;" title="Включить микрофон">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
-        <span>Микрофон</span></button>
+        <span>Микр. выкл.</span></button>
         <button class="call-ctrl-btn" id="btn-camera" title="Включить камеру"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4"/></svg><span>Камера</span></button>
 <button class="call-ctrl-btn" id="btn-share-screen" title="Показать экран">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
@@ -241,7 +242,7 @@
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
     </div>
     <div class="mini-call-info">
-      <span id="mini-call-title">Звонок</span>
+      <span class="mini-live-label"><i></i> Активный звонок</span><span id="mini-call-title">Звонок</span>
       <span id="mini-call-timer">00:00</span>
     </div>
     <div class="mini-call-controls">
@@ -249,7 +250,7 @@
         <svg class="icon-unmuted" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
         <svg class="icon-muted" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="display:none;"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
       </button>
-      <button id="mini-btn-expand" title="Развернуть">
+      <button id="mini-btn-expand" title="Открыть полный экран звонка" aria-label="Открыть полный экран звонка">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
       </button>
       <button id="mini-btn-end" title="Завершить" class="mini-end-btn">
@@ -316,7 +317,7 @@
           </button>
           <button class="settings-tab" data-tab="friends">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="margin-right:12px;"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-            Друзья
+            Сеть
           </button>
           <button class="settings-tab" data-tab="dev">DEV</button>
           <button class="settings-tab" data-tab="updates">
@@ -474,6 +475,6 @@
 
   <script src="intro.js"></script><script src="living-water.js"></script>
   
-  <script src="call-layout.js"></script><script src="renderer.js"></script><script src="dev.js"></script>
+  <script src="call-layout.js"></script><script src="frost-scenes.js"></script><script src="renderer.js"></script><script src="dev.js"></script>
 </body>
 </html>

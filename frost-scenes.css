@@ -1,0 +1,44 @@
+/* Scene isolation and frost transitions. The call uses a separate, opaque ocean. */
+#main-scene.scene-excluded{display:none!important}
+#call-screen{isolation:isolate;background:radial-gradient(ellipse at 64% -12%,#327e99,#13516b 38%,#082d43 76%,#041d30)!important;animation:none!important}
+#call-screen.hidden{display:none!important}
+#call-screen:before{background:url('glacial-water.svg') center top/100% 44% no-repeat;opacity:.48;mask-image:linear-gradient(#000,transparent 63%);animation:call-ocean 14s ease-in-out infinite alternate}
+@keyframes call-ocean{to{transform:translate3d(0,1.5%,0) scale(1.025);opacity:.65}}
+#call-screen:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse 40% 100% at 70% -15%,#a1e7f51c,transparent 85%);animation:call-light 11s ease-in-out infinite alternate}
+@keyframes call-light{to{transform:translateX(-5%);opacity:.45}}
+#frost-curtain{position:fixed;inset:0;z-index:2147483600;pointer-events:none;display:none;overflow:hidden;isolation:isolate}
+#frost-curtain.freezing,#frost-curtain.frozen,#frost-curtain.thawing{display:block;pointer-events:auto}
+.frost-solid,.frost-crystals,.frost-shine{position:absolute;inset:0;pointer-events:none}
+.frost-solid{background:radial-gradient(ellipse at 55% 25%,#d5f1f6,#a8cbd9 54%,#5d8ba3);opacity:0}
+.frost-crystals{background:url('frost-crystals.svg') center/100% 100% no-repeat;opacity:0;transform:scale(1.045)}
+.frost-shine{background:linear-gradient(125deg,transparent 20%,#f4ffffb0 50%,transparent 78%);opacity:0}
+.freezing .frost-solid{animation:frost-fill .32s ease-in forwards}.freezing .frost-crystals{animation:crystal-grow .34s ease-out forwards}
+.frozen .frost-solid,.frozen .frost-crystals{opacity:1;transform:none}
+.thawing .frost-solid{animation:frost-melt .46s ease-out forwards}.thawing .frost-crystals{animation:crystal-melt .48s ease-in-out forwards}.thawing .frost-shine{animation:melt-shine .45s ease-out}
+@keyframes frost-fill{0%{opacity:0}38%{opacity:.3}100%{opacity:1}}
+@keyframes crystal-grow{0%{opacity:0;transform:scale(1.10);mask-image:radial-gradient(ellipse,#0000 0%,#000 92%)}100%{opacity:1;transform:scale(1);mask-image:none}}
+@keyframes frost-melt{0%{opacity:1}100%{opacity:0}}
+@keyframes crystal-melt{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.045)}}
+@keyframes melt-shine{0%{opacity:.4;transform:translateX(-15%)}100%{opacity:0;transform:translateX(15%)}}
+.scene-transitioning #main-scene,.scene-transitioning #call-screen,.scene-transitioning #mini-call{pointer-events:none}
+.call-top-bar{background:linear-gradient(180deg,#bcecf30c,#04263822);border-bottom:1px solid #a4d8e54d}
+.call-top-actions .call-link-btn{width:46px;height:39px;display:grid;place-items:center}
+.call-quality{font-variant-numeric:tabular-nums}
+#btn-unmute{background:#d9777b28;color:#ffd0ce;box-shadow:inset 0 0 0 1px #f0acaa6b}
+#btn-stop-share{color:#e2f8fa}
+.call-ctrl-btn:focus-visible,.call-link-btn:focus-visible,.mini-call button:focus-visible,.find-direct:focus-visible,.icon-btn:focus-visible,.brutal-btn:focus-visible{outline:2px solid #d1f7ff;outline-offset:2px}
+#call-video-grid>.video-container{background:radial-gradient(ellipse at 22% 0%,#9ae2f223,transparent 63%),linear-gradient(145deg,#3b829a80,#0b405bc9 56%,#082f46e6)}
+#call-video-grid>.video-container:before{opacity:.26}
+#call-video-grid>.video-container.speaking .call-avatar-large{box-shadow:0 0 0 5px #92ead127,0 0 0 9px #82d7c112,0 0 24px #8de6d34a;animation:voice-halo 1.8s ease-in-out infinite alternate}
+@keyframes voice-halo{to{box-shadow:0 0 0 7px #92ead13d,0 0 0 13px #82d7c108,0 0 27px #8de6d35a}}
+.mini-call{border:1px solid #a8e3f49c;border-radius:15px;background:linear-gradient(140deg,#1b5872fa,#092d42fa);box-shadow:0 8px 32px #001a35a0,inset 0 1px 0 #d5f6ff40;padding:12px;gap:10px}
+.mini-call-info{min-width:0;gap:3px}.mini-live-label{font-size:10px;color:#b5dfd5;white-space:nowrap}.mini-live-label i{display:inline-block;width:6px;height:6px;margin-right:3px;border-radius:50%;background:#8fe0b7;box-shadow:0 0 6px #7be1b36b}
+#mini-call-title{font-weight:650;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mini-call-timer{font-variant-numeric:tabular-nums}
+.mini-call-controls button{border-radius:9px}.mini-call-controls button[aria-pressed=true]{color:#ffc0c2;background:#a346524a}
+.call-settings-panel,.call-chat-panel{border:1px solid #b2e9f58a;background:linear-gradient(145deg,#1b5066,#092d42);box-shadow:0 12px 40px #00192899,inset 0 1px 0 #c7eff43d}
+.settings-tab.active{background:linear-gradient(115deg,#5aa8c345,#23617d5e);border:1px solid #aadfe847;border-radius:9px}
+.modal-content{box-shadow:0 18px 72px #00142199,inset 0 1px 0 #b9eafa35}
+.effects-off #call-screen:before,.effects-off #call-screen:after{display:none}
+.window-hidden #call-screen:before,.window-hidden #call-screen:after,.window-hidden .speaking .call-avatar-large,.ambient-paused #call-screen:before,.ambient-paused #call-screen:after,.ambient-paused .speaking .call-avatar-large{animation-play-state:paused!important}
+.effects-off .speaking .call-avatar-large{animation:none!important}
+@media(prefers-reduced-motion:reduce){#call-screen:before,#call-screen:after,.speaking .call-avatar-large{animation:none!important}}

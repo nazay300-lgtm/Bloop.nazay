@@ -12,3 +12,5 @@ for(const id of ['btn-camera','btn-dock-chat','chat-header-avatar','chat-header-
 const glacial=fs.readFileSync('glacial.css','utf8');assert(glacial.includes('calc(var(--side)*1.39)'));assert(fs.readFileSync('glacial-ice.svg','utf8').includes('clipPath'));console.log('Reference iceberg and water assets present');
 
 assert(html.includes('living-water.js')&&html.includes('living-water.css'));const motion=fs.readFileSync('living-water.js','utf8');assert(motion.includes('webglcontextlost')&&motion.includes('failIfMajorPerformanceCaveat')&&motion.includes('local-reflect')&&motion.includes('window-hidden'));console.log('Living-water assets and fallback contracts OK');
+
+assert(html.includes('frost-scenes.js')&&html.includes('frost-scenes.css'));assert(js.includes("BloopScenes.show('call')")&&js.includes("BloopScenes.show('mini')"));assert(fs.existsSync('frost-crystals.svg'));assert(fs.readFileSync('frost-scenes.css','utf8').includes('#main-scene.scene-excluded{display:none!important}'));console.log('Exclusive scene and frost transition contracts OK');
