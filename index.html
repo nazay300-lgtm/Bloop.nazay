@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bloop</title>
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+  <meta name="color-scheme" content="dark">
 </head>
 <body>
 
@@ -60,12 +59,13 @@
               <button class="sidebar-add-btn" id="btn-create-group-inline" title="Создать группу" aria-label="Создать группу">+</button>
             </div>
             <div class="contact-list" id="contact-list"></div>
+            <button class="create-direct" id="arctic-new-group"><span>＋</span> Создать группу</button>
           </div>
 
           <div class="player-panel">
             <div class="player-avatar" id="main-player-avatar"></div>
             <div class="player-info">
-              <span class="player-name" id="main-player-name" title="Открыть профиль">User</span>
+              <span class="player-name" id="main-player-name" title="Открыть профиль">Профиль</span><span class="player-caption" id="arctic-local-code"></span>
             </div>
             <div class="player-actions">
               <button class="icon-btn" id="btn-settings" title="Настройки">
@@ -78,10 +78,10 @@
         </div>
 
         <div class="chat-container" id="arctic-chat">
-          <div class="ocean-empty" id="arctic-empty"><span class="waterline-mark"></span><h1>Твоя глубина.</h1><p>Выбери контакт или создай группу.</p><button class="brutal-btn" id="arctic-empty-find">Найти друга</button></div>
+          <div class="ocean-empty" id="arctic-empty"><div class="empty-art" aria-hidden="true"></div><div class="empty-copy"><h1>На связи.</h1><p>Найди друзей или собери свою группу.</p><div class="empty-actions"><button class="brutal-btn" id="arctic-empty-find">Найти друга</button><button class="brutal-btn cancel" id="arctic-empty-group">Создать группу</button></div></div></div>
           <div class="chat-header-cloud">
             <div class="header-content">
-              <span id="chat-with-name">Выберите контакт</span>
+              <div class="conversation-title"><span id="chat-with-name">Выберите контакт</span><small id="arctic-chat-status"></small></div>
               <div style="display:flex; gap:5px;">
                 <button class="icon-btn" id="btn-chat-settings" title="Обои чата" style="display:none;">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="#8ca2b3"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
@@ -168,7 +168,7 @@
     <div class="call-top-bar">
       <div class="call-info">
         <span class="call-title" id="call-title">Звонок</span>
-        <span class="call-timer" id="call-timer">00:00</span>
+        <span class="call-timer" id="call-timer">00:00</span><span id="arctic-call-quality" class="call-quality" aria-live="polite">Подключение…</span>
       </div>
       <div class="call-top-actions">
         <button class="call-link-btn" id="btn-call-messages" title="Чат звонка">
@@ -177,7 +177,7 @@
         <button class="call-link-btn" id="btn-call-minimize" title="Свернуть">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
         </button>
-        <button class="call-link-btn" onclick="copyCallLink()">Ссылка</button>
+        <button class="call-link-btn" id="arctic-copy-code" title="Скопировать свой код">Мой код</button>
       </div>
     </div>
     <div class="call-video-grid" id="call-video-grid"></div>
@@ -286,10 +286,11 @@
       <button class="close-modal-btn" data-close="avatar-crop-modal" style="left: 15px;">×</button>
       <h3 style="margin-top:10px;">РЕДАКТИРОВАНИЕ ИЗОБРАЖЕНИЯ</h3>
       <div class="crop-container" style="width: 100%; height: 300px; background: #000; margin-bottom: 15px;">
-        <img id="crop-image" src="" style="max-width: 100%; display: block;">
+        <img id="crop-image" alt="Предпросмотр" style="display:none"><canvas id="arctic-crop-preview" width="400" height="400"></canvas>
       </div>
+      <div class="crop-sliders"><label>Масштаб <input id="arctic-crop-zoom" type="range" min="1" max="3" value="1" step=".01"></label><label>По горизонтали <input id="arctic-crop-x" type="range" min="0" max="1" value=".5" step=".01"></label><label>По вертикали <input id="arctic-crop-y" type="range" min="0" max="1" value=".5" step=".01"></label></div>
       <div class="modal-actions">
-        <button class="brutal-btn" id="btn-save-crop">СОХРАНИТЬ</button>
+        <button class="brutal-btn" id="btn-save-crop">Сохранить</button>
         <button class="brutal-btn cancel" id="btn-cancel-crop">ОТМЕНА</button>
       </div>
     </div>
@@ -466,9 +467,9 @@
     <div class="modal-content" style="height: auto;">
       <button class="close-modal-btn" data-close="create-group-modal" style="left: 15px;">×</button>
       <h3 style="margin-top:10px;">СОЗДАТЬ ГРУППУ</h3>
-      <div class="input-group"><label>НАЗВАНИЕ ГРУППЫ</label><input type="text" id="group-name-input" placeholder="Моя группа" autocomplete="off"></div>
+      <div class="input-group"><label>НАЗВАНИЕ ГРУППЫ</label><input maxlength="64" type="text" id="group-name-input" placeholder="Моя группа" autocomplete="off"></div>
       <p class="contact-label" style="margin:12px 0 8px 0; font-size:0.75rem; color:#8ca2b3; letter-spacing:1px;">Выбери минимум двух друзей</p>
-      <div class="group-member-list" id="group-member-list"></div>
+      <div class="group-member-list" id="group-member-list"></div><p id="arctic-group-count" class="group-count">1 участник (ты)</p>
       <p id="group-error" style="color:#ff6b6b; font-size:0.75rem; display:none;">Укажи название и выбери минимум двух друзей (вместе вас будет трое).</p>
       <div class="modal-actions"><button class="brutal-btn" id="btn-do-create-group">СОЗДАТЬ</button></div>
     </div>

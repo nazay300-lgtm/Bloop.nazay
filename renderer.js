@@ -152,9 +152,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('stage-2').classList.add('passed');
     $('stage-3').classList.add('active');
     updateProfileUI();
-    if (appState.contacts.length > 0) switchChat(appState.contacts[0].id);
+    const last = appState.contacts.find(c=>c.id===appState.activeContactId && c.type!=='ai'); if(last) switchChat(last.id);
   } else {
-    $('stage-1').classList.add('active');
+    $('stage-1').classList.add('passed'); $('stage-2').classList.add('active');
     $('reg-avatar-preview').innerHTML = `<img src="${defaultAvatar}">`;
     $('main-player-avatar').innerHTML = `<img src="${defaultAvatar}">`;
   }
@@ -201,6 +201,7 @@ function handleProfileUpdate(peer, data) {
   }
   saveStateToStorage();
   renderActiveTab();
+  if(contact) for(const g of appState.contacts.filter(x=>x.type==='group'&&x.ownerCode===appState.user.friendCode&&x.members.includes(contact.friendCode))) sendOverChannel(peer,groupAnnouncement(g));
   if (isInCall) renderCallParticipants();
   if (contact && contact.id === appState.activeContactId) {
     $('chat-with-name').textContent = contact.name;
@@ -421,9 +422,11 @@ function createPeerPC(peer) {
   peer.pc.ontrack = (e) => handleRemoteTrack(peer, e);
   peer.pc.ondatachannel = (e) => { peer.dataChannel = e.channel; setupDataChannel(peer); };
   peer.pc.onconnectionstatechange = () => {
-    if (peer.pc.connectionState === 'failed' || peer.pc.connectionState === 'disconnected') {
-      if (peer.inCall) { showToast('Соединение потеряно'); removeParticipantFromCall(peer); }
-    }
+    const state=peer.pc?.connectionState;
+    clearTimeout(peer.disconnectTimer);
+    if(state==='failed'){if(peer.inCall){showToast('Соединение потеряно');removeParticipantFromCall(peer);}}
+    else if(state==='disconnected') peer.disconnectTimer=setTimeout(()=>{if(peer.pc?.connectionState==='disconnected'&&peer.inCall){showToast('Соединение потеряно');removeParticipantFromCall(peer);}},10000);
+    renderActiveTab();
   };
 }
 
@@ -471,6 +474,7 @@ function setupDataChannel(peer) {
 
   peer.dataChannel.onclose = () => {
     if (peer.inCall) removeParticipantFromCall(peer);
+    renderActiveTab();
   };
 }
 
@@ -509,7 +513,26 @@ async function ensureContactConnected(contact, action) {
   }
 }
 
+function groupAnnouncement(g) {
+  return {type:'group_created_v2',groupId:g.id,name:g.name,ownerCode:appState.user.friendCode,memberCodes:[appState.user.friendCode,...g.members]};
+}
+function groupMemberContact(code) {
+  const friend=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===code);
+  if(friend) return friend;
+  const nearby=nearbyUsers.get(code);
+  return nearby ? {type:'peer',friendCode:code,name:nearby.nickname,ip:nearby.ip} : null;
+}
 async function handleChannelMessage(peer, data) {
+  if(data.type==='group_created_v2'){
+    const owner=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===peer.friendCode);
+    if(!owner || data.ownerCode!==peer.friendCode || typeof data.groupId!=='string' || !/^group_[a-zA-Z0-9-]{1,80}$/.test(data.groupId) || typeof data.name!=='string' || !Array.isArray(data.memberCodes))return;
+    const codes=[...new Set(data.memberCodes.filter(x=>typeof x==='string'&&x.length<=40))];
+    if(codes.length<3||codes.length>32||!codes.includes(appState.user.friendCode)||!codes.includes(data.ownerCode))return;
+    const existing=appState.contacts.find(c=>c.id===data.groupId);
+    if(existing)return;
+    appState.contacts.push({id:data.groupId,type:'group',name:data.name.trim().slice(0,64)||'Группа',ownerCode:data.ownerCode,members:codes.filter(c=>c!==appState.user.friendCode),history:[]});
+    saveStateToStorage();renderActiveTab();showToast(owner.name+' добавил тебя в группу «'+data.name.slice(0,64)+'»');return;
+  }
   if (data.type === 'camera_state') {
     peer.remoteVideoEnabled = !!data.enabled;
     if (peer.inCall) renderCallParticipants();
@@ -744,6 +767,7 @@ async function handleChannelMessage(peer, data) {
   }
 
   if (data.type === 'group_call_invite') {
+    if(isInCall || incomingOfferData){sendOverChannel(peer,{type:'call_rejected'});return;}
     peer.pendingOffer = null;
     peer.incomingGroupCall = {
       groupId: data.groupId, groupName: data.groupName,
@@ -779,7 +803,7 @@ async function startGroupCall() {
   if (isInCall) return showToast('Уже в звонке');
 
   const members = contact.members
-    .map(fc => appState.contacts.find(x => x.type === 'peer' && x.friendCode === fc))
+    .map(groupMemberContact)
     .filter(Boolean);
   const reachable = members.filter(c => c.ip || nearbyUsers.has(c.friendCode));
   if (reachable.length === 0) return showToast('Друзья пока не обнаружены в сети');
@@ -844,7 +868,7 @@ async function acceptGroupInvite(info) {
     const memberCodes = Array.isArray(g.memberCodes) ? g.memberCodes : [];
     memberCodes.forEach(fc => {
       if (fc === appState.user.friendCode) return;
-      const member = appState.contacts.find(x => x.type === 'peer' && x.friendCode === fc);
+      const member = groupMemberContact(fc);
       if (!member) return;
       ensureContactConnected(member, {
         type: 'group_call_join',
@@ -903,9 +927,16 @@ async function startCall() {
   if (!contact || contact.type !== 'peer') return showToast('Выберите друга');
   if (!contact.ip) return showToast('У контакта нет IP');
   if (isInCall) return showToast('Уже в звонке');
-  const peer = peers.get(contact.ip);
-  if (!peer || !peer.pc) return showToast('Нет соединения');
-  if (!peer.dataChannel || peer.dataChannel.readyState !== 'open') return showToast('Канал не готов');
+  if (contact.ip && nearbyUsers.has(contact.friendCode)) contact.ip=nearbyUsers.get(contact.friendCode).ip;
+  let peer=peers.get(contact.ip);
+  if(!peer?.pc || peer.dataChannel?.readyState!=='open'){
+    if(startCall.connecting)return;
+    startCall.connecting=true;showToast('Подключаемся к '+contact.name+'…');
+    try{await ensureContactConnected(contact);for(let i=0;i<35&&!isInCall;i++){peer=peers.get(contact.ip);if(peer?.dataChannel?.readyState==='open')break;await new Promise(r=>setTimeout(r,200));}}
+    finally{startCall.connecting=false;}
+  }
+  if(isInCall)return;
+  if(!peer?.pc||peer.dataChannel?.readyState!=='open')return showToast('Друг недоступен в сети. Проверь подключение.');
 
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
@@ -1060,6 +1091,7 @@ async function sendMediaToPeer(peer) {
 }
 
 function showIncomingCall(peer) {
+  if(isInCall||incomingOfferData){sendOverChannel(peer,{type:'call_rejected'});peer.pendingOffer=null;return;}
   incomingOfferData = { peer, kind: 'direct' };
   $('incoming-call-subtitle').textContent = 'Индивидуальный звонок';
   $('incoming-caller-name').textContent = peer.pendingInitiatorName || 'Пользователь';
@@ -1153,6 +1185,8 @@ function openCallScreen() {
   $('call-video-grid').appendChild(selfTile);
 
   callSeconds = 0;
+  $('call-timer').textContent='00:00';$('mini-call-timer').textContent='00:00';
+  if($('arctic-call-quality')) $('arctic-call-quality').textContent='Ожидание участников';
   clearInterval(callTimerInterval);
   callTimerInterval = setInterval(() => {
     callSeconds++;
@@ -1161,9 +1195,38 @@ function openCallScreen() {
     const t = `${m}:${s}`;
     if ($('call-timer')) $('call-timer').textContent = t;
     if ($('mini-call-timer')) $('mini-call-timer').textContent = t;
+    updateCallQuality();
   }, 1000);
 }
 
+let measuringCall=false;
+async function updateCallQuality(){
+  if(!isInCall||measuringCall)return;measuringCall=true;
+  try{
+    const active=[...peers.values()].filter(p=>p.inCall&&p.pc),results=await Promise.all(active.map(async p=>{
+      try{const stats=await p.pc.getStats();let rtt=null,loss=null,level=null;
+        stats.forEach(s=>{
+          if(s.type==='candidate-pair'&&s.state==='succeeded'&&s.nominated&&Number.isFinite(s.currentRoundTripTime))rtt=Math.round(s.currentRoundTripTime*1000);
+          if(s.type==='inbound-rtp'&&(s.kind==='audio'||s.mediaType==='audio')){
+            if(Number.isFinite(s.packetsReceived)&&Number.isFinite(s.packetsLost)&&s.packetsReceived+s.packetsLost>0)loss=Math.max(0,s.packetsLost)/(s.packetsReceived+Math.max(0,s.packetsLost))*100;
+            if(Number.isFinite(s.audioLevel))level=s.audioLevel;
+            if(Number.isFinite(s.totalAudioEnergy)&&Number.isFinite(s.totalSamplesDuration)){
+              const old=p.arcticAudioSample;if(old&&s.totalSamplesDuration>old.duration)level=Math.sqrt(Math.max(0,s.totalAudioEnergy-old.energy)/(s.totalSamplesDuration-old.duration));
+              p.arcticAudioSample={energy:s.totalAudioEnergy,duration:s.totalSamplesDuration};
+            }
+          }
+        });
+        const tile=document.querySelector('[data-peer-ip="'+p.ip+'"]');if(tile)tile.classList.toggle('speaking',level!==null&&level>.035);
+        return {rtt,loss,connected:p.pc.connectionState==='connected'};
+      }catch{return {rtt:null,loss:null,connected:false};}
+    }));
+    if(!isInCall)return;
+    const el=$('arctic-call-quality');if(!el)return;
+    const connected=results.filter(x=>x.connected),rtts=connected.map(x=>x.rtt).filter(x=>x!==null),losses=connected.map(x=>x.loss).filter(x=>x!==null);
+    el.textContent=connected.length ? (connected.length+1)+' на связи'+(rtts.length?' · '+Math.max(...rtts)+' мс':'')+(losses.length?' · потери '+Math.max(...losses).toFixed(1)+'%':'') : 'Ожидание участников';
+    el.title='Максимальный измеренный RTT и накопленные потери входящих аудиопакетов';
+  }finally{measuringCall=false;}
+}
 function addParticipantToCall(peer, friendCode, name, avatar) {
   peer.inCall = true;
   peer.friendCode = friendCode || peer.friendCode;
@@ -1242,8 +1305,6 @@ function renderCallParticipants() {
         tile.classList.toggle('screen-share', !!peer.sharingScreen);
         const shares = grid.querySelectorAll('.screen-share');
         if (peer.sharingScreen && shares.length === 1) {
-          grid.querySelectorAll('.video-container').forEach(t => t.classList.remove('focused'));
-          tile.classList.add('focused');
           if (!tile.querySelector('.focus-close-btn')) {
             const closeBtn = document.createElement('button');
             closeBtn.className = 'focus-close-btn';
@@ -1497,11 +1558,15 @@ async function toggleScreenShare() {
   }
 
   try {
-    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    if(!isInCall)return showToast('Сначала начни звонок');
+    screenStream = await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:30,max:30}},audio:false});
+    if(!isInCall){screenStream.getTracks().forEach(t=>t.stop());screenStream=null;return;}
     const track = screenStream.getVideoTracks()[0];
+    if(!track)throw new Error('Нет видеопотока');
+    track.contentHint='detail';
 
     const vc = document.createElement('div');
-    vc.className = 'video-container active-speaker focused screen-share';
+    vc.className = 'video-container screen-share';
     vc.id = 'my-screen-container';
     const v = document.createElement('video');
     v.srcObject = screenStream;
@@ -1749,7 +1814,7 @@ function loadStateFromStorage() {
     } else { hardReset(); return; }
   } else {
     appState.user.friendCode = generateFriendCode();
-    appState.contacts = [{ id: 'ai_1', name: 'BLOOP AI', avatar: defaultAvatar, type: 'ai', history: [] }];
+    appState.contacts = [];
     saveStateToStorage();
   }
 }
@@ -1765,7 +1830,8 @@ function saveStateToStorage() {
 }
 
 function updateProfileUI() {
-  if ($('main-player-name')) $('main-player-name').textContent = appState.user.nickname || 'User';
+  if ($('main-player-name')) $('main-player-name').textContent = appState.user.nickname || 'Профиль';
+  if ($('arctic-local-code')) $('arctic-local-code').textContent = appState.user.friendCode || '';
   if ($('main-player-avatar')) $('main-player-avatar').innerHTML = `<img src="${appState.user.avatar || defaultAvatar}">`;
   renderFriendRequests();
 }
@@ -1776,16 +1842,28 @@ function closeModal(id) { $(id)?.classList.remove('active'); }
 function openCropper(imageSrc, target, type = 'avatar') {
   currentAvatarTarget = target;
   cropType = type;
-  $('crop-image').src = imageSrc;
-  openModal('avatar-crop-modal');
-  if (cropperInstance) cropperInstance.destroy();
-  if (typeof Cropper !== 'undefined') {
-    const aspect = type === 'banner' ? 3 : (type === 'wallpaper' ? 16/9 : 1);
-    cropperInstance = new Cropper($('crop-image'), { aspectRatio: aspect, viewMode: 1, background: false });
+  if(cropperInstance)cropperInstance.destroy();
+  cropperInstance=null;
+  const img=new Image(), preview=$('arctic-crop-preview'),save=$('btn-save-crop');
+  const sliders=['arctic-crop-zoom','arctic-crop-x','arctic-crop-y'].map($);
+  sliders.forEach((el,i)=>el.value=i===0?'1':'.5');
+  const aspect=type==='banner'?3:type==='wallpaper'?16/9:1;
+  preview.width=480;preview.height=Math.round(480/aspect);save.disabled=true;openModal('avatar-crop-modal');
+  function draw(canvas,w,h){
+    canvas.width=w;canvas.height=h;
+    const zoom=Number(sliders[0].value),sw=Math.min(img.naturalWidth,img.naturalHeight*(w/h))/zoom,sh=sw/(w/h);
+    const sx=(img.naturalWidth-sw)*Number(sliders[1].value),sy=(img.naturalHeight-sh)*Number(sliders[2].value);
+    canvas.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,w,h);return canvas;
   }
+  const redraw=()=>{if(img.naturalWidth)draw(preview,480,Math.round(480/aspect));};
+  const controller={getCroppedCanvas({width,height}){return draw(document.createElement('canvas'),width,height);},destroy(){sliders.forEach(el=>el.oninput=null);img.onload=null;img.onerror=null;}};
+  cropperInstance=controller;sliders.forEach(el=>el.oninput=redraw);
+  img.onload=()=>{if(cropperInstance!==controller)return;redraw();save.disabled=false;};
+  img.onerror=()=>{showToast('Не удалось открыть изображение');closeModal('avatar-crop-modal');};img.src=imageSrc;
 }
 
 const BLOOP_RELEASES = [
+  {id:'1.2.0',version:'1.2.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.2.0',date:'Интерфейс и связь',summary:'Быстрый запуск без заставки, новая повседневная компоновка и улучшения общения.',changes:['Мгновенный вход и локальное редактирование аватарок.','Группы передаются друзьям при соединении.','Статусы контактов и реальные показатели WebRTC в звонке.','Демонстрация экрана больше не перекрывает весь интерфейс автоматически.']},
   { id: '1.1.0', version: '1.1.0', label: 'Релиз', tag: 'ARCTIC', title: 'Bloop 1.1.0 Arctic', date: 'Новый визуальный слой', summary: 'Новая арктическая сцена и интерфейс; существующие профили и сетевой движок сохранены.', changes: ['Погружение с поверхности воды и новая ледяная стена.', 'Переработаны профиль, контакты, группы, чат, звонки и настройки.', 'Поиск по имени и коду друга в доступной сети.', 'Анимации с учётом системного режима уменьшенного движения.'] },
   { id: '1.0.1', version: '1.0.1', label: 'Релиз', tag: 'UPDATE', title: 'Bloop 1.0.1', date: 'Исправление обновлений', summary: 'Технический выпуск: внешний вид и связь пока не изменены.', changes: ['Фактическая версия приложения вместо статического текста.', 'Проверка обновлений через публичный стабильный канал GitHub.', 'Кнопка установки загруженного обновления.'] },
   { id: '1.0.0-beta.1', version: '1.0.0-beta.1', label: 'Релиз', tag: 'BETA', title: 'Bloop 1.0.0-beta.1', date: 'Автоматическая сборка', summary: 'Проверка публикации установщика.', changes: ['Автоматическая сборка и публикация через GitHub Actions.'] },
@@ -1943,7 +2021,10 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
-  const find = () => { renderNearbyUsers(); openModal('find-user-modal'); };
+  const find = () => { renderNearbyUsers(); openModal('find-user-modal'); setTimeout(()=>$('nearby-search')?.focus(),80); };
+  for(const id of ['arctic-new-group','arctic-empty-group']) if($(id)) $(id).onclick=openCreateGroupModal;
+  if($('arctic-copy-code')) $('arctic-copy-code').onclick=()=>{window.api?.writeClipboard(appState.user.friendCode);showToast('Код друга скопирован');};
+  if($('reg-upload-text')) $('reg-upload-text').onclick=()=>$('reg-avatar-input').click();
   for (const id of ['arctic-find','arctic-empty-find']) if ($(id)) $(id).onclick = find;
   $('input-nickname')?.setAttribute('maxlength','32');
   if ($('btn-quit-app')) $('btn-quit-app').onclick = () => window.api?.quitApp();
@@ -2183,7 +2264,7 @@ function setupEventListeners() {
     $('stage-2').classList.replace('active', 'passed');
     setTimeout(() => {
       $('stage-3').classList.add('active');
-      if (appState.contacts.length > 0) switchChat(appState.contacts[0].id);
+      const first=appState.contacts.find(c=>c.type!=='ai');if(first)switchChat(first.id);
     }, 100);
   };
 
@@ -2558,15 +2639,24 @@ function switchChat(contactId) {
   }
 }
 function renderActiveTab() {
-  $('arctic-chat')?.classList.toggle('has-contact', !!appState.contacts.find(c => c.id === appState.activeContactId));
+  const current=appState.contacts.find(c=>c.id===appState.activeContactId && c.type!=='ai');
+  $('arctic-chat')?.classList.toggle('has-contact', !!current);
+  for(const tab of ['contacts','groups']) $('tab-'+tab)?.classList.toggle('active',appState.activeTab===tab);
+  if($('arctic-chat-status')) $('arctic-chat-status').textContent=current?.type==='group' ? (current.members.length+1)+' участника(ов)' : current ? contactStatus(current).label : '';
   if (appState.activeTab === 'groups') renderGroups();
   else renderContacts();
+}
+function contactStatus(c) {
+  const peer=c?.ip && peers.get(c.ip);
+  if(peer?.dataChannel?.readyState==='open') return {label:'Подключён',state:'connected'};
+  if(c && nearbyUsers.has(c.friendCode)) return {label:'В сети',state:'nearby'};
+  return {label:'Не обнаружен',state:'offline'};
 }
 function renderContacts() {
   const list = $('contact-list');
   if (!list) return;
   list.innerHTML = '';
-  const filtered = appState.contacts.filter(c => c.type !== 'group');
+  const filtered = appState.contacts.filter(c => c.type === 'peer');
   if (filtered.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
@@ -2587,9 +2677,11 @@ function renderContacts() {
     img.src = c.avatar || defaultAvatar;
     img.className = 'avatar-ai';
     img.onerror = () => img.src = defaultAvatar;
-    const s = document.createElement('span');
-    s.textContent = c.name;
-    el.appendChild(img); el.appendChild(s);
+    const s=document.createElement('span');s.className='contact-copy';
+    const n=document.createElement('strong');n.textContent=c.name;
+    const status=contactStatus(c);const small=document.createElement('small');small.textContent=status.label;
+    s.append(n,small);const dot=document.createElement('i');dot.className='presence-dot '+status.state;
+    el.append(img,s,dot);
     list.appendChild(el);
   });
 }
@@ -2612,9 +2704,10 @@ function renderGroups() {
     const img = document.createElement('img');
     img.src = defaultAvatar;
     img.className = 'avatar-ai';
-    const s = document.createElement('span');
-    s.textContent = g.name;
-    el.appendChild(img); el.appendChild(s);
+    const s=document.createElement('span');s.className='contact-copy';
+    const n=document.createElement('strong');n.textContent=g.name;
+    const small=document.createElement('small');small.textContent=(g.members.length+1)+' участников';
+    s.append(n,small);el.append(img,s);
     list.appendChild(el);
   });
 }
@@ -2629,6 +2722,8 @@ function renderGroupMemberList() {
   const list = $('group-member-list');
   list.innerHTML = '';
   const friends = appState.contacts.filter(c => c.type === 'peer');
+  if($('arctic-group-count')) $('arctic-group-count').textContent='Всего: '+(groupSelectedMembers.size+1)+' (минимум 3)';
+  if($('btn-do-create-group')) $('btn-do-create-group').disabled=groupSelectedMembers.size<2;
   if (friends.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:8px;';
@@ -2664,8 +2759,8 @@ function createGroup() {
   const name = $('group-name-input').value.trim();
   if (!name || groupSelectedMembers.size < 2) { $('group-error').style.display = 'block'; return; }
   const group = {
-    id: 'group_' + Date.now(), name, type: 'group',
-    members: Array.from(groupSelectedMembers), history: []
+    id: 'group_' + crypto.randomUUID(), name: name.slice(0,64), type: 'group',
+    ownerCode:appState.user.friendCode, members: Array.from(groupSelectedMembers), history: []
   };
   appState.contacts.push(group);
   saveStateToStorage();
@@ -2676,7 +2771,8 @@ function createGroup() {
   $('btn-create-group-inline')?.classList.add('visible');
   renderActiveTab();
   switchChat(group.id);
-  showToast(`Группа «${name}» создана`);
+  for(const code of group.members){const c=appState.contacts.find(x=>x.type==='peer'&&x.friendCode===code);if(c) ensureContactConnected(c, groupAnnouncement(group));}
+  showToast(`Группа «${name}» создана. Приглашения отправляются доступным друзьям.`);
 }
 function acceptIncomingFriend() {
   const req = incomingFriendQueue[0];

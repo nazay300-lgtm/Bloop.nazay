@@ -8,3 +8,5 @@ assert(fs.existsSync('logo.png')&&fs.existsSync('ice-wall.svg'));
 assert(css.includes('prefers-reduced-motion'));
 assert(js.includes("getAppVersion"));
 console.log('Arctic UI static contract OK');
+
+const intro=fs.readFileSync('intro.js','utf8');assert(!intro.includes('arctic-intro'),'launch overlay must be removed');assert(!html.includes('cdnjs.cloudflare.com'),'external cropper must be removed');for(const id of ['arctic-new-group','arctic-empty-group','arctic-call-quality','arctic-crop-preview'])assert(ids.includes(id),'missing '+id);assert(js.includes('group_created_v2')&&js.includes('getStats()'));console.log('Arctic 1.2 contracts OK');
