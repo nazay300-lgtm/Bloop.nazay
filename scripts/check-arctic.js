@@ -20,3 +20,5 @@ assert(!html.includes('north.css')&&!html.includes('abyss.css')&&!html.includes(
 assert(html.includes('polish.js')&&html.includes('polish.css'));for(const id of ['polish-search','polish-query','polish-jump','polish-copy-message','polish-deafen'])assert(ids.includes(id));
 
 for(const id of ['flow-pin-contact','flow-deafen','flow-mini-deafen'])assert(ids.includes(id));
+
+assert(html.includes('motion.css')&&html.includes('motion.js'));for(const id of ['motion-expressive','motion-calm','motion-mode-note'])assert(ids.includes(id));

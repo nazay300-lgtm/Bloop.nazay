@@ -9,16 +9,20 @@
 #frost-curtain{position:fixed;inset:0;z-index:2147483600;pointer-events:none;display:none;overflow:hidden;isolation:isolate}
 #frost-curtain.freezing,#frost-curtain.frozen,#frost-curtain.thawing{display:block;pointer-events:auto}
 .frost-solid,.frost-crystals,.frost-shine{position:absolute;inset:0;pointer-events:none}
-.frost-solid{background:radial-gradient(ellipse at 55% 25%,#d5f1f6,#a8cbd9 54%,#5d8ba3);opacity:0}
+.frost-solid{background:radial-gradient(ellipse at 55% 25%,#bbdfe9,#91bdcf 54%,#56839d);opacity:0}
 .frost-crystals{background:url('frost-crystals.svg') center/100% 100% no-repeat;opacity:0;transform:scale(1.045)}
 .frost-shine{background:linear-gradient(125deg,transparent 20%,#f4ffffb0 50%,transparent 78%);opacity:0}
-.freezing .frost-solid{animation:frost-fill .32s ease-in forwards}.freezing .frost-crystals{animation:crystal-grow .34s ease-out forwards}
+.freezing .frost-solid{animation:frost-fill .28s ease-in forwards}.freezing .frost-crystals{animation:crystal-grow .30s ease-out forwards}
 .frozen .frost-solid,.frozen .frost-crystals{opacity:1;transform:none}
-.thawing .frost-solid{animation:frost-melt .46s ease-out forwards}.thawing .frost-crystals{animation:crystal-melt .48s ease-in-out forwards}.thawing .frost-shine{animation:melt-shine .45s ease-out}
+.thawing .frost-solid{animation:frost-melt .37s ease-out forwards}.thawing .frost-crystals{animation:crystal-melt .39s ease-in-out forwards}.thawing .frost-shine{animation:melt-shine .36s ease-out}
 @keyframes frost-fill{0%{opacity:0}38%{opacity:.3}100%{opacity:1}}
-@keyframes crystal-grow{0%{opacity:0;transform:scale(1.10);mask-image:radial-gradient(ellipse,#0000 0%,#000 92%)}100%{opacity:1;transform:scale(1);mask-image:none}}
+@property --frost-gap{syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes crystal-grow{0%{opacity:0;transform:scale(1.035);--frost-gap:93%}100%{opacity:1;transform:scale(1);--frost-gap:-22%}}
+.freezing .frost-crystals{mask-image:radial-gradient(ellipse at 50% 48%,transparent var(--frost-gap),#000 calc(var(--frost-gap) + 22%));}
+
 @keyframes frost-melt{0%{opacity:1}100%{opacity:0}}
-@keyframes crystal-melt{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.045)}}
+@keyframes crystal-melt{0%{opacity:1;transform:scale(1);--frost-gap:-22%}100%{opacity:0;transform:scale(1.025);--frost-gap:105%}}
+.thawing .frost-crystals{mask-image:radial-gradient(ellipse at 50% 48%,transparent var(--frost-gap),#000 calc(var(--frost-gap) + 22%));}
 @keyframes melt-shine{0%{opacity:.4;transform:translateX(-15%)}100%{opacity:0;transform:translateX(15%)}}
 .scene-transitioning #main-scene,.scene-transitioning #call-screen,.scene-transitioning #mini-call{pointer-events:none}
 .call-top-bar{background:linear-gradient(180deg,#bcecf30c,#04263822);border-bottom:1px solid #a4d8e54d}

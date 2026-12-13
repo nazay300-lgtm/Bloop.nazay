@@ -33,6 +33,7 @@ jobs:
           node --check living-water.js
           node --check frost-scenes.js
           node --check polish.js
+          node --check motion.js
           node scripts/test-call-layout.js
           npx electron scripts/test-electron-layout.cjs
           npx electron scripts/test-polish.cjs

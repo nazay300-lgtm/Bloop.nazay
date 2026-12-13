@@ -1,0 +1,27 @@
+/* Frost Classic motion grammar. No replacement of ocean/ice assets. */
+:root{--motion-ease:cubic-bezier(.2,.75,.25,1);--motion-fast:150ms;--motion-normal:220ms}
+.sidebar-tabs{position:relative}.motion-tabs-ready .tab-btn.active{border-bottom-color:transparent}.motion-tab-line{position:absolute;left:0;bottom:0;height:2px;width:var(--tab-w,0px);transform:translateX(var(--tab-x,0px));background:linear-gradient(90deg,#88bfd4,#ddfaff,#94d1e0);border-radius:3px;pointer-events:none;opacity:0;transition:width var(--motion-normal) var(--motion-ease),transform var(--motion-normal) var(--motion-ease);box-shadow:0 0 7px #a7e4ee44}.motion-tab-line.motion-tab-ready{opacity:1}
+.tab-btn{transition:color var(--motion-fast),background-color var(--motion-fast)}
+.motion-preferences{padding:14px;margin-bottom:14px;border:1px solid #a0d7e435;border-radius:12px;background:linear-gradient(135deg,#65b5cf12,#052b3d48)}.motion-preferences h3{font-size:15px;margin:0 0 11px;padding:0}.motion-preferences .motion-option{margin:0 0 12px}
+.motion-mode-picker{display:flex;gap:4px;padding:4px;border:1px solid #a1cddd38;border-radius:10px;background:#052c40a8}.motion-mode-picker button{flex:1;min-width:0;padding:8px 6px;color:#b8d5e0;font-size:12px;border:1px solid transparent;border-radius:7px;cursor:pointer;transition:background var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast)}.motion-mode-picker button[aria-pressed=true]{background:linear-gradient(140deg,#579bb16a,#265d75);border-color:#b4dce46b;color:#e5f7fb;box-shadow:inset 0 1px 0 #d1f4fb35}
+.motion-preferences .setting-explain{margin:9px 0 0}
+.motion-tooltip{position:fixed;z-index:2147483500;max-width:min(270px,calc(100vw - 16px));padding:7px 10px;background:linear-gradient(145deg,#25566c,#103347);color:#e4f6fb;border:1px solid #b4e0ec75;border-radius:8px;box-shadow:0 5px 18px #001b2e90,inset 0 1px 0 #d7f6fd26;font-size:12px;line-height:1.35;pointer-events:none;overflow-wrap:anywhere;animation:motion-tip-in .14s var(--motion-ease) both}.motion-tooltip[hidden]{display:none!important}
+@keyframes motion-tip-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.typing-indicator:not(.hidden){display:flex;align-items:center;gap:8px;min-height:20px;padding:3px 8px}.motion-typing-label{font-size:11px;color:#bedbe7;letter-spacing:.01em}
+.conversation-title,.contact-copy{min-width:0}.contact-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.header-content .icon-btn{flex:none}
+.chat-messages{overscroll-behavior:contain;scrollbar-color:#87c6da70 transparent}.message-bubble{overflow-wrap:anywhere}.message-time,.message-delivery{font-variant-numeric:tabular-nums}.message-time{opacity:.87}
+.input-pill{transition:border-color var(--motion-normal),box-shadow var(--motion-normal)}.send-btn{transition:opacity var(--motion-fast),transform var(--motion-fast) var(--motion-ease),filter var(--motion-fast)}.send-btn:not(:disabled):active{transform:scale(.94)}
+/* Use reversible CSS transitions for modal entrance AND exit, not competing keyframes. */
+.modal-overlay{transition:opacity .20s ease,visibility 0s linear .20s}.modal-overlay.active{transition:opacity .20s ease,visibility 0s}
+.modal-overlay>.modal-content{animation:none!important;transform:translateY(9px) scale(.99);transition:transform .24s var(--motion-ease),opacity .18s ease;opacity:.75}.modal-overlay.active>.modal-content{opacity:1;transform:none}
+.call-settings-panel:not(.hidden),.call-chat-panel:not(.hidden){animation:motion-dock-in .22s var(--motion-ease) both}
+@keyframes motion-dock-in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.mini-call:not(.hidden){animation:motion-mini-in .24s var(--motion-ease) both}
+@keyframes motion-mini-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:none}}
+#call-video-grid>.video-container{transition:border-color var(--motion-fast),box-shadow var(--motion-normal)}.call-ctrl-btn,.call-link-btn,.mini-call-controls button{transition:background var(--motion-fast),color var(--motion-fast),border-color var(--motion-fast),transform var(--motion-fast) var(--motion-ease)}
+.motion-calm .input-pill:after,.motion-calm .contact-item.active:after,.motion-calm .controls-center:after{animation:none!important;opacity:0}
+.motion-calm .motion-tab-line{transition-duration:120ms}.motion-calm .modal-overlay,.motion-calm .modal-overlay>.modal-content{transition-duration:120ms}.motion-calm .call-settings-panel,.motion-calm .call-chat-panel,.motion-calm .mini-call,.motion-calm .polish-new-message{animation-duration:130ms!important}
+.effects-off .motion-tab-line,.effects-off .modal-overlay,.effects-off .modal-overlay>.modal-content,.effects-off .send-btn,.effects-off .motion-mode-picker button,.effects-off .call-link-btn,.effects-off .mini-call-controls button{transition:none!important}
+.effects-off .mini-call,.effects-off .motion-tooltip,.effects-off .call-settings-panel,.effects-off .call-chat-panel{animation:none!important}
+@media(prefers-reduced-motion:reduce){.motion-tab-line,.modal-overlay,.modal-overlay>.modal-content,.send-btn,.motion-mode-picker button,.call-link-btn,.mini-call-controls button{transition:none!important}.mini-call,.motion-tooltip,.call-settings-panel,.call-chat-panel{animation:none!important}}
+@media(max-width:1050px){.header-content{gap:8px}.header-content .icon-btn{width:38px;height:38px}.sidebar-tabs{gap:18px}.motion-mode-picker button{font-size:11px}}

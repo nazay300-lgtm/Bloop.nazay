@@ -36,9 +36,9 @@
     curtain.className='frozen';apply(desired);phase='thaw';
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(id!==serial)return;curtain.className='thawing';
-      timer=setTimeout(()=>{if(id===serial)reset()},490);
+      timer=setTimeout(()=>{if(id===serial)reset()},410);
     }));
-  },340);
+  },310);
  }
  document.addEventListener('visibilitychange',()=>{if(immediate()&&phase!=='idle')finishNow()});
  reduced.addEventListener?.('change',()=>{if(immediate()&&phase!=='idle')finishNow()});

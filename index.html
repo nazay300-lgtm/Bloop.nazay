@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="living-water.css">
 <link rel="stylesheet" href="frost-scenes.css">
 <link rel="stylesheet" href="polish.css">
+<link rel="stylesheet" href="motion.css">
   <meta name="color-scheme" content="dark">
 </head>
 <body>
@@ -104,10 +105,10 @@
           <div id="polish-search-bar" class="polish-search-bar hidden"><input id="polish-query" placeholder="Поиск по сообщениям" autocomplete="off" aria-label="Поиск по сообщениям"><span id="polish-match-count" aria-live="polite"></span><button id="polish-prev" title="Предыдущее совпадение" aria-label="Предыдущее совпадение">↑</button><button id="polish-next" title="Следующее совпадение" aria-label="Следующее совпадение">↓</button><button id="polish-close-search" title="Закрыть поиск" aria-label="Закрыть поиск">×</button></div>
           <div class="chat-messages" id="chat-messages"></div>
 
-          <div id="typing-indicator" class="typing-indicator hidden">
-            <div class="wave">
+          <div id="typing-indicator" class="typing-indicator hidden" role="status" aria-label="Собеседник печатает">
+            <div class="wave" aria-hidden="true">
               <span></span><span></span><span></span>
-            </div>
+            </div><span class="motion-typing-label">Печатает…</span>
           </div>
 
           <div id="edit-message-banner" class="edit-banner hidden">
@@ -342,7 +343,7 @@
 
         <div class="settings-content">
           <div id="settings-tab-dev" class="settings-pane"><h3>Режим разработчика</h3><p class="setting-explain">Проверь интерфейс звонка без друзей. Участники тестовые, микрофон и экран при проверке остаются на этом устройстве.</p><div class="settings-section"><label class="internet-opt"><input type="checkbox" id="dev-enabled"> Включить DEV-режим</label><div id="dev-options" class="hidden"><label class="dev-count-label">Участники <select id="dev-count"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="6">6</option></select></label><button class="brutal-btn" id="dev-start">Открыть тестовый звонок</button></div></div></div>
-          <div id="settings-tab-binds" class="settings-pane active"><div class="settings-section"><label class="internet-opt"><input id="background-keep" type="checkbox"> Оставаться на связи при закрытии окна</label><label class="internet-opt" style="margin-top:10px"><input id="background-startup" type="checkbox"> Запускать с Windows</label><p class="setting-explain">Bloop работает в трее. Полный выход доступен через меню значка.</p></div><label class="internet-opt motion-option"><input type="checkbox" id="arctic-effects" checked> Водные и ледяные эффекты</label>
+          <div id="settings-tab-binds" class="settings-pane active"><div class="settings-section"><label class="internet-opt"><input id="background-keep" type="checkbox"> Оставаться на связи при закрытии окна</label><label class="internet-opt" style="margin-top:10px"><input id="background-startup" type="checkbox"> Запускать с Windows</label><p class="setting-explain">Bloop работает в трее. Полный выход доступен через меню значка.</p></div><div class="settings-section motion-preferences"><h3>Движение интерфейса</h3><label class="internet-opt motion-option"><input type="checkbox" id="arctic-effects" checked> Водные и ледяные эффекты</label><div class="motion-mode-picker" role="group" aria-label="Характер анимаций"><button id="motion-expressive" type="button" aria-pressed="true">Выразительный</button><button id="motion-calm" type="button" aria-pressed="false">Спокойный</button></div><p class="setting-explain" id="motion-mode-note">Плавные переходы, световые акценты и реакции элементов.</p></div>
             <div class="bind-row">
               <span class="bind-label">Микрофон (вкл/выкл)</span>
               <span class="bind-value" id="bind-mic-display">Не задан</span>
@@ -484,6 +485,6 @@
 
   <script src="intro.js"></script><script src="living-water.js"></script>
   
-  <script src="call-layout.js"></script><script src="frost-scenes.js"></script><script src="renderer.js"></script><script src="dev.js"></script><script src="polish.js"></script>
+  <script src="call-layout.js"></script><script src="frost-scenes.js"></script><script src="renderer.js"></script><script src="dev.js"></script><script src="polish.js"></script><script src="motion.js"></script>
 </body>
 </html>

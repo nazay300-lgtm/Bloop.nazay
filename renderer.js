@@ -1857,6 +1857,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'2.0.6',version:'2.0.6',label:'Релиз',tag:'FLOW MOTION',title:'Bloop 2.0.6',date:'Характер движения',summary:'Единая система анимаций Frost Classic, аккуратные подсказки, переходы чатов и настройка интенсивности.',changes:['Переходы между чатами и разделами настроек, плавная линия вкладок.','Выразительный и спокойный режимы движения, понятные подсказки действий.','Более мягкое появление и исчезновение окон, доработка ледяного перехода.','Оригинальный фон, айсберг и сетевая логика сохранены.']},
  {id:'2.0.5',version:'2.0.5',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.5',date:'Мелочи, которые важны',summary:'Закрепление чатов, разделители дат, быстрые действия, звук под рукой и надёжнее мини-звонок.',changes:['Закреплённые контакты и группы сохраняются в профиле.','Даты в переписке и компактное меню сообщения по наведению.','Входящий звук переключается из полного и мини-звонка.','Уведомления не дублируются, таймер звонка устойчив к задержкам и мини-плашка не уходит за окно.']},
  {id:'2.0.4',version:'2.0.4',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.4',date:'Полировка Flow',summary:'Черновики после перезапуска и более аккуратная обработка передачи файлов.',changes:['Черновики сохраняются при повторном запуске, полный сброс не восстанавливает удалённые данные.','Перед отправкой файла проверяются активные соединения, зависшие входящие передачи удаляются.','Тестируется загрузка сохранённого черновика.']},
  {id:'2.0.3',version:'2.0.3',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.3',date:'Удобство и движение',summary:'Frost Classic без редизайна: аккуратные микровзаимодействия, новые функции чата и управления звуком.',changes:['Черновики, непрочитанные, поиск по чату и кнопка возврата к последним сообщениям.','Копирование текста, быстрые клавиши, индивидуальная громкость и отключение входящего звука.','Анимации новых сообщений и панелей, понятные состояния элементов.','Защита от неполных файлов, сохранение времени при редактировании и исправление повторного бинда.']},
@@ -1926,6 +1927,7 @@ function setUpdateStatus(text) {
   const el = $('updates-status'); if (el) el.textContent = text;
 }
 function switchSettingsTab(tabId) {
+  const changed=!$('settings-tab-'+tabId)?.classList.contains('active');
   document.querySelectorAll('.settings-tab').forEach(t => {
     if (t.dataset.tab === tabId) t.classList.add('active');
     else t.classList.remove('active');
@@ -1934,6 +1936,7 @@ function switchSettingsTab(tabId) {
     if (p.id === `settings-tab-${tabId}`) p.classList.add('active');
     else p.classList.remove('active');
   });
+  if(changed)BloopMotion.settingsChanged(tabId);
 }
 
 function openUserProfile() {
@@ -2037,7 +2040,7 @@ function openContactProfile(contact) {
 
 function setupEventListeners() {
   setupDevUI();
-  Polish.setup();
+  Polish.setup();BloopMotion.setup();
   const find=()=>{refreshNetworkPanel();renderNearbyUsers();openModal('find-user-modal');setTimeout(()=>$('nearby-search')?.focus(),80)};
   $('radmin-refresh').onclick=async()=>{try{renderRadminStatus(await window.api.refreshRadmin());renderNearbyUsers()}catch{showToast('Не удалось проверить Radmin')}};
   $('contact-filter').oninput=renderActiveTab;
@@ -2584,7 +2587,7 @@ function autoResizeInput() {
 function showTypingIndicator() {
   const ind = $('typing-indicator');
   if (!ind) return;
-  ind.classList.remove('hidden');
+  const fresh=ind.classList.contains('hidden');ind.classList.remove('hidden');if(fresh)BloopMotion.typing(ind);
   clearTimeout(typingTimeout);
   typingTimeout = setTimeout(() => {
     ind.classList.add('hidden');
@@ -2626,6 +2629,7 @@ function applyWallpaperToChat(wallpaper) {
 function switchChat(contactId) {
   const contact = appState.contacts.find(c => c.id === contactId);
   if (!contact) { Polish.beforeSwitch();cancelEditMessage();appState.activeContactId = null;Polish.restoreDraft(null);$('arctic-chat')?.classList.remove('has-contact');return; }
+  const visualChange=BloopMotion.chatId!==contactId;
   Polish.beforeSwitch();cancelEditMessage();
   appState.activeContactId=contactId;appState.activeTab=contact.type==='group'?'groups':'contacts';Polish.markRead(contact);if(contact.type==='peer'){contact.ip=preferredRoute(contact);if(contact.ip)ensureContactConnected(contact,null,true)}saveStateToStorage();
   Polish.restoreDraft(contact);
@@ -2637,7 +2641,7 @@ function switchChat(contactId) {
   try{if(contact.history)contact.history.forEach(m=>appendMessageToDOM(m,contact));}finally{Polish.replaying=false;}
   Polish.jump(true);
 
-  applyWallpaperToChat(contact.wallpaper);
+  applyWallpaperToChat(contact.wallpaper);BloopMotion.chatChanged(contactId,visualChange);
 
   const callBtn = $('btn-call');
   const groupCallBtn = $('btn-group-call');
@@ -2666,7 +2670,7 @@ function renderActiveTab() {
   const focused=document.activeElement?.dataset?.polishContact;
   if (appState.activeTab === 'groups') renderGroups();
   else renderContacts();
-  Polish.tabBadges();
+  Polish.tabBadges();BloopMotion.syncTabs();
   if(focused)[...$('contact-list').children].find(el=>el.dataset.polishContact===focused)?.focus({preventScroll:true});
 }
 function contactStatus(c) {
