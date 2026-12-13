@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   media:
     runs-on: ubuntu-24.04
@@ -20,6 +21,9 @@ jobs:
         run: |
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - name: Install media encoder
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Generate synthetic test-only video fixtures
         run: |
           mkdir -p cinematic/media
@@ -32,3 +36,32 @@ jobs:
           node --check cinematic/playback.js
           python3 -m py_compile cinematic/check_frames.py cinematic/render_scene.py
           xvfb-run -a npx electron scripts/test-cinematic.cjs
+
+      - name: Fetch previously verified chat render
+        uses: actions/download-artifact@v4
+        with:
+          name: Bloop-chat-3D-preview
+          run-id: 49138143329
+          github-token: ${{ github.token }}
+          path: cinematic/rendered/chat
+      - name: Fetch previously verified call render
+        uses: actions/download-artifact@v4
+        with:
+          name: Bloop-call-3D-preview
+          run-id: 49138143329
+          github-token: ${{ github.token }}
+          path: cinematic/rendered/call
+      - name: Verify actual app with rendered posters
+        env:
+          BLOOP_CINEMATIC_PREVIEW: '1'
+        run: |
+          rm cinematic/media/*.webm
+          cp cinematic/rendered/chat/chat-000.png cinematic/media/chat.png
+          cp cinematic/rendered/call/call-000.png cinematic/media/call.png
+          xvfb-run -a npx electron scripts/test-depth.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Bloop-cinematic-paint-check
+          path: build/ui-preview/*.png
+          if-no-files-found: warn
