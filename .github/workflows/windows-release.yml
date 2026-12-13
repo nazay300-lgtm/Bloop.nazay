@@ -1,0 +1,58 @@
+name: Bloop Windows release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json]
+permissions:
+  contents: write
+concurrency:
+  group: bloop-windows-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check JavaScript
+        run: |
+          node --check main.js
+          node --check preload.js
+          node --check renderer.js
+          node --check intro.js
+      - name: Build Windows installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist -- --publish never
+      - name: Publish new version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          $installer = "dist/Bloop-Setup-$version.exe"
+          $blockmap = "$installer.blockmap"
+          $channel = if ($version -match '-([A-Za-z]+)') { $Matches[1] } else { 'latest' }
+          $metadata = "dist/$channel.yml"
+          if (!(Test-Path $metadata) -and (Test-Path 'dist/latest.yml')) { Copy-Item 'dist/latest.yml' $metadata }
+          if (!(Test-Path $metadata)) { throw 'Updater metadata missing' }
+          if (!(Test-Path 'dist/latest.yml')) { Copy-Item $metadata 'dist/latest.yml' }
+          foreach ($file in @($installer,$blockmap,'dist/latest.yml',$metadata)) {
+            if (!(Test-Path $file)) { throw "Missing $file" }
+          }
+          $assets = @($installer,$blockmap,'dist/latest.yml',$metadata) | Select-Object -Unique
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; increment version first." }
+          $args = @('release','create',$tag,'--repo',$env:GITHUB_REPOSITORY,'--target',$env:GITHUB_SHA,'--title',"Bloop $version",'--generate-notes')
+          if ($version.Contains('-')) { $args += '--prerelease' }
+          gh @args @assets
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
