@@ -6,10 +6,9 @@
   <title>Bloop</title>
   <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="glacial.css">
-<link rel="stylesheet" href="living-water.css">
 <link rel="stylesheet" href="frost-scenes.css">
 <link rel="stylesheet" href="depth.css">
-<link rel="stylesheet" href="abyss.css">
+<link rel="stylesheet" href="north.css">
   <meta name="color-scheme" content="dark">
 </head>
 <body>
@@ -335,7 +334,7 @@
 
         <div class="settings-content">
           <div id="settings-tab-dev" class="settings-pane"><h3>Режим разработчика</h3><p class="setting-explain">Проверь интерфейс звонка без друзей. Участники тестовые, микрофон и экран при проверке остаются на этом устройстве.</p><div class="settings-section"><label class="internet-opt"><input type="checkbox" id="dev-enabled"> Включить DEV-режим</label><div id="dev-options" class="hidden"><label class="dev-count-label">Участники <select id="dev-count"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="6">6</option></select></label><button class="brutal-btn" id="dev-start">Открыть тестовый звонок</button></div></div></div>
-          <div id="settings-tab-binds" class="settings-pane active"><div class="settings-section"><label class="internet-opt"><input id="background-keep" type="checkbox"> Оставаться на связи при закрытии окна</label><label class="internet-opt" style="margin-top:10px"><input id="background-startup" type="checkbox"> Запускать с Windows</label><p class="setting-explain">Bloop работает в трее. Полный выход доступен через меню значка.</p></div><section class="depth-settings"><h3>Оформление</h3><label class="internet-opt motion-option"><input type="checkbox" id="arctic-effects" checked> Водные и ледяные эффекты</label><label>Качество эффектов <select id="depth-motion"><option value="eco">Экономное</option><option value="balanced">Сбалансированное</option><option value="rich">Максимальное</option></select></label><label>Освещение <select id="depth-mood"><option value="ocean">Океан</option><option value="polar">Полярное сияние</option><option value="night">Ночная глубина</option></select></label><p class="setting-explain">Экономный режим снижает частоту GPU-отрисовки и отключает второстепенные блики.</p><h3>Горячие клавиши</h3><div class="depth-key-row"><span>Поиск контакта</span><kbd>Ctrl K</kbd></div><div class="depth-key-row"><span>Поиск в чате</span><kbd>Ctrl F</kbd></div><div class="depth-key-row"><span>Перенос строки</span><kbd>Shift Enter</kbd></div><div class="depth-key-row"><span>Редактировать последнее сообщение из пустого поля</span><kbd>↑</kbd></div></section>
+          <div id="settings-tab-binds" class="settings-pane active"><div class="settings-section"><label class="internet-opt"><input id="background-keep" type="checkbox"> Оставаться на связи при закрытии окна</label><label class="internet-opt" style="margin-top:10px"><input id="background-startup" type="checkbox"> Запускать с Windows</label><p class="setting-explain">Bloop работает в трее. Полный выход доступен через меню значка.</p></div><section class="depth-settings"><h3>Оформление</h3><label class="internet-opt motion-option"><input type="checkbox" id="arctic-effects" checked> Анимации и световые эффекты</label><label>Качество эффектов <select id="depth-motion"><option value="eco">Экономное</option><option value="balanced">Сбалансированное</option><option value="rich">Максимальное</option></select></label><label>Освещение <select id="depth-mood"><option value="ocean">Океан</option><option value="polar">Полярное сияние</option><option value="night">Ночная глубина</option></select></label><p class="setting-explain">Экономный режим оставляет статичное оформление и основные реакции интерфейса.</p><h3>Горячие клавиши</h3><div class="depth-key-row"><span>Поиск контакта</span><kbd>Ctrl K</kbd></div><div class="depth-key-row"><span>Поиск в чате</span><kbd>Ctrl F</kbd></div><div class="depth-key-row"><span>Перенос строки</span><kbd>Shift Enter</kbd></div><div class="depth-key-row"><span>Редактировать последнее сообщение из пустого поля</span><kbd>↑</kbd></div></section>
             <div class="bind-row">
               <span class="bind-label">Микрофон (вкл/выкл)</span>
               <span class="bind-value" id="bind-mic-display">Не задан</span>
@@ -475,7 +474,7 @@
     </div>
   </div>
 
-  <script src="intro.js"></script><script src="living-water.js"></script>
+  <script src="intro.js"></script><script src="north-motion.js"></script>
   
   <script src="call-layout.js"></script><script src="frost-scenes.js"></script><script src="renderer.js"></script><script src="dev.js"></script><script src="depth.js"></script>
 </body>

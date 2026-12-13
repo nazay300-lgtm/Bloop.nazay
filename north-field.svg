@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+<defs>
+<linearGradient id="bg" x1=".65" y1="0" x2=".4" y2="1"><stop stop-color="#183f57"/><stop offset=".42" stop-color="#0c293d"/><stop offset="1" stop-color="#071a2c"/></linearGradient>
+<radialGradient id="light" cx=".75" cy="0" r=".86"><stop stop-color="#5794a5" stop-opacity=".46"/><stop offset=".48" stop-color="#24788e" stop-opacity=".12"/><stop offset="1" stop-color="#0d2337" stop-opacity="0"/></radialGradient>
+<linearGradient id="ribbon" x1="0" y1=".5" x2="1" y2=".3"><stop stop-color="#347e98" stop-opacity="0"/><stop offset=".49" stop-color="#72bcca" stop-opacity=".2"/><stop offset=".75" stop-color="#95d1d7" stop-opacity=".29"/><stop offset="1" stop-color="#478fa4" stop-opacity="0"/></linearGradient>
+<linearGradient id="ridge" x1="0" y1="1" x2=".6" y2="0"><stop stop-color="#08192a"/><stop offset="1" stop-color="#285064"/></linearGradient>
+<filter id="soft" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="34"/></filter>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="42"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".04"/></feComponentTransfer></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#light)"/>
+<g filter="url(#soft)" fill="url(#ribbon)"><path d="M260 -100C660 5 1050 20 1700 -80V25C1220 110 800 185 380 20Z"/><path d="M760 -40C1080 90 1260 215 1730 80V140C1260 280 980 165 680 -20Z" opacity=".6"/></g>
+<g opacity=".44">
+<path d="M770 900 1098 817 1233 791 1354 712 1460 716 1600 629V900Z" fill="url(#ridge)"/>
+<path d="m1098 817 135-26 121-79 106 4 140-87v35l-140 81-92-6-134 82Z" fill="#427386" opacity=".44"/>
+<path d="M1035 900 1252 863 1384 814 1503 809 1600 773V900Z" fill="#091d30"/>
+<path d="m1252 863 132-49 119-5 97-36" stroke="#588a9c" stroke-width="1" fill="none" opacity=".4"/>
+</g><rect width="1600" height="900" filter="url(#noise)"/>
+</svg>

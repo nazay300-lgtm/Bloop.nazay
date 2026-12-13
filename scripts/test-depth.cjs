@@ -10,7 +10,7 @@ async function run(){
  const seed='<script>localStorage.setItem("bloop_state",'+JSON.stringify(JSON.stringify(state))+');localStorage.setItem("bloop_effects","off");window.testErrors=[];window.addEventListener("error",e=>window.testErrors.push(e.message));window.addEventListener("unhandledrejection",e=>window.testErrors.push(String(e.reason)));</script>';
  fs.writeFileSync(fixture,fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<script src="intro.js"></script>',seed+'<script src="intro.js"></script>'));
  const win=new BrowserWindow({show:false,width:1280,height:720,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
- await win.loadFile(fixture);
+ await win.loadFile(fixture);win.showInactive();
  // Capture the actual UI, with a local fixture rather than personal user data.
  win.setContentSize(1600,900);await win.webContents.executeJavaScript("(async()=>{await new Promise(r=>setTimeout(r,150));switchChat('a')})()");await capture(win,'main');
  await win.webContents.executeJavaScript("(async()=>{startDevCall();await new Promise(r=>setTimeout(r,150));toggleDevShare()})()");await capture(win,'call');
@@ -31,6 +31,7 @@ async function run(){
   minimizeCall();checks.mini=BloopScenes.current==='mini'&&isInCall;expandCall();endCall();checks.end=BloopScenes.current==='main'&&!isInCall&&!Depth.deafened;
   return {checks,errors:window.testErrors};
  })()`);
+ for(const [w,h] of [[900,540],[1280,720],[1600,900]]){win.setContentSize(w,h);const fit=await win.webContents.executeJavaScript(`(async()=>{await new Promise(r=>setTimeout(r,80));const s=$('stage-3').getBoundingClientRect(),sidebar=document.querySelector('.glacier-sidebar').getBoundingClientRect(),input=document.querySelector('.input-pill').getBoundingClientRect(),head=document.querySelector('.chat-header-cloud').getBoundingClientRect(),chat=$('chat-messages').getBoundingClientRect(),quit=$('btn-quit-app').getBoundingClientRect();return sidebar.right<=head.left+1&&head.top>=s.top-1&&head.bottom<=chat.top+1&&chat.bottom<=input.top+1&&input.bottom<=s.bottom+1&&input.right<=s.right+1&&quit.bottom<=s.bottom+1&&input.height>30&&chat.height>0})()`);assert(fit,'North main scene overflow '+w+'x'+h)}
  win.destroy();console.log(JSON.stringify(result));assert.deepEqual(result.errors,[]);for(const [k,v] of Object.entries(result.checks))assert(v,'Depth '+k);
  console.log('Depth renderer integration checks OK');
 }

@@ -30,7 +30,7 @@ jobs:
           node --check dev.js
           node --check radmin-net.js
           node --check call-layout.js
-          node --check living-water.js
+          node --check north-motion.js
           node --check frost-scenes.js
           node --check depth.js
           node scripts/test-call-layout.js

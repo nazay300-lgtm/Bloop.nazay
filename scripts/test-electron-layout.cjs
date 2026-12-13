@@ -4,11 +4,11 @@ const root=path.resolve(__dirname,'..'),fixture=path.join(root,'.bloop-layout-te
 app.commandLine.appendSwitch('disable-gpu');
 async function run(){
  const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const html=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>','<script src="intro.js"></script><script src="living-water.js"></script><script src="call-layout.js"></script><script src="frost-scenes.js"></script></body>');
+ const html=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>','<script src="intro.js"></script><script src="north-motion.js"></script><script src="call-layout.js"></script><script src="frost-scenes.js"></script></body>');
  fs.writeFileSync(fixture,html);
  const win=new BrowserWindow({show:false,width:1280,height:800,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
  await win.loadFile(fixture);
- const motion=await win.webContents.executeJavaScript("(async()=>{document.body.classList.add('effects-off');await new Promise(r=>setTimeout(r,75));const world=document.getElementById('arctic-world');return {canvas:!!world.querySelector('.living-caustics'),ice:!!world.querySelector('.ice-inner-light'),stopped:world.dataset.waterRunning!=='true',hidden:getComputedStyle(world.querySelector('.living-caustics')).display==='none'}})()");assert(motion.canvas&&motion.ice&&motion.stopped&&motion.hidden,'Effects-off lifecycle or assets');
+ const motion=await win.webContents.executeJavaScript("(()=>{document.body.classList.add('effects-off');const w=document.getElementById('arctic-world');return !!w.querySelector('.north-ice')&&getComputedStyle(w.querySelector('.north-haze')).animationName==='none'&&!w.querySelector('canvas,video')})()");assert(motion,'North static effects-off mode');
  for(const [width,height] of [[900,540],[1280,720],[1600,900]]){
   win.setContentSize(width,height);
   for(const n of [2,3,4,6])for(const share of [false,true]){
@@ -27,7 +27,7 @@ async function run(){
   }
  }
  const scenes=await win.webContents.executeJavaScript(`(async()=>{const m=document.getElementById('main-scene'),c=document.getElementById('call-screen'),mini=document.getElementById('mini-call');const hidden=e=>getComputedStyle(e).display==='none';BloopScenes.show('main',false);const a=!hidden(m)&&hidden(c)&&hidden(mini);BloopScenes.show('call',false);const b=hidden(m)&&!hidden(c)&&hidden(mini)&&m.inert;BloopScenes.show('mini',false);const d=!hidden(m)&&hidden(c)&&!hidden(mini)&&!m.inert;BloopScenes.show('main',false);return a&&b&&d&&hidden(mini)})()`);assert(scenes,'Exclusive scene and mini-call states');
- const art=await win.webContents.executeJavaScript(`(async()=>{const urls=['ice','surface','depth','floor'].map(x=>'art/'+x+'.webp');const decoded=await Promise.all(urls.map(async u=>{const i=new Image();i.src=u;await i.decode();return i.naturalWidth>0}));const world=document.getElementById('arctic-world'),cave=document.getElementById('abyss-call-art');BloopScenes.show('call',false);await new Promise(r=>setTimeout(r,50));const call=!!cave.querySelector('.living-caustics')&&getComputedStyle(world).visibility==='hidden';BloopScenes.show('main',false);await new Promise(r=>setTimeout(r,50));return decoded.every(Boolean)&&call&&!!world.querySelector('.living-caustics')&&getComputedStyle(world.querySelector('.glacial-surface')).display!=='none'&&world.querySelectorAll('.abyss-bubbles i').length===24})()`);assert(art,'Abyss material decode, scene transfer and static fallback');
- win.destroy();console.log('Electron layout: 24 gallery/share cases fit the window; Abyss art decodes');
+ const art=await win.webContents.executeJavaScript(`(async()=>{const urls=['north-ice.svg','north-field.svg'];const decoded=await Promise.all(urls.map(async u=>{const i=new Image();i.src=u;await i.decode();return i.naturalWidth>0}));const world=document.getElementById('arctic-world'),cave=document.getElementById('north-call-art');BloopScenes.show('call',false);const call=!!cave.querySelector('.north-ice')&&getComputedStyle(world).visibility==='hidden';BloopScenes.show('main',false);return decoded.every(Boolean)&&call&&getComputedStyle(cave).visibility==='hidden'&&!world.querySelector('canvas,video')})()`);assert(art,'North art decode and scene isolation');
+ win.destroy();console.log('Electron layout: 24 gallery/share cases fit the window; North art decodes');
 }
 app.whenReady().then(run).then(()=>{fs.rmSync(fixture,{force:true});app.exit(0)}).catch(e=>{console.error(e);fs.rmSync(fixture,{force:true});app.exit(1)});
