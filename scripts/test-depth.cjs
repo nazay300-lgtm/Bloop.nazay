@@ -1,6 +1,8 @@
 const {app,BrowserWindow}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),fixture=path.join(root,'.bloop-depth-test.html');
+const previews=path.join(root,'build','ui-preview');fs.mkdirSync(previews,{recursive:true});
+async function capture(win,name){try{await new Promise(r=>setTimeout(r,250));const shot=await win.webContents.capturePage();if(!shot.isEmpty())fs.writeFileSync(path.join(previews,name+'.png'),shot.toPNG());else console.warn('Preview empty:',name)}catch(e){console.warn('Preview unavailable:',name,e.message)}}
 const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'bloop-depth-'));app.setPath('userData',temp);
 app.commandLine.appendSwitch('disable-gpu');
 async function run(){
@@ -9,6 +11,10 @@ async function run(){
  fs.writeFileSync(fixture,fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<script src="intro.js"></script>',seed+'<script src="intro.js"></script>'));
  const win=new BrowserWindow({show:false,width:1280,height:720,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
  await win.loadFile(fixture);
+ // Capture the actual UI, with a local fixture rather than personal user data.
+ win.setContentSize(1600,900);await win.webContents.executeJavaScript("(async()=>{await new Promise(r=>setTimeout(r,150));switchChat('a')})()");await capture(win,'main');
+ await win.webContents.executeJavaScript("(async()=>{startDevCall();await new Promise(r=>setTimeout(r,150));toggleDevShare()})()");await capture(win,'call');
+ await win.webContents.executeJavaScript("(async()=>{endCall();switchChat('a')})()");win.setContentSize(1280,720);
  const result=await win.webContents.executeJavaScript(`(async()=>{
   await new Promise(r=>setTimeout(r,150));
   const input=$('chat-input'),checks={};

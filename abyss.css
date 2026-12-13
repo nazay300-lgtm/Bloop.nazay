@@ -77,3 +77,10 @@ body[data-depth-motion=eco] .abyss-bubbles i:nth-child(n+9),body[data-depth-moti
 body[data-bloop-scene=call] #arctic-world{visibility:hidden}body:not([data-bloop-scene=call]) #abyss-call-art{visibility:hidden}
 body[data-bloop-scene=call] #arctic-world *,body:not([data-bloop-scene=call]) #abyss-call-art *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.abyss-art *,.abyss-art *:before,.abyss-art *:after,#call-video-grid>.video-container:before{animation:none!important}.abyss-bubbles{display:none}}
+
+/* Explicit scene selector beats older Glacial opacity rule. */
+body[data-bloop-scene=call] #abyss-call-art .glacial-ice{opacity:.94}
+body[data-bloop-scene=call] #abyss-call-art .glacial-floor{opacity:.86}
+#call-video-grid[data-layout=spotlight]>.video-container.main-share{background:radial-gradient(ellipse at 28% 5%,#b6e3f138,transparent 60%),linear-gradient(145deg,#548ca69c,#123f55ba)}
+#call-video-grid[data-layout=spotlight]>.video-container.main-share .call-avatar-large{width:clamp(60px, min(35cqh,24cqw),165px)}
+.depth-header-actions .icon-btn:not(.phone-btn):hover{border-color:#d5f4ffc0}
