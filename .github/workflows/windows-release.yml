@@ -53,6 +53,6 @@ jobs:
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; increment version first." }
           $args = @('release','create',$tag,'--repo',$env:GITHUB_REPOSITORY,'--target',$env:GITHUB_SHA,'--title',"Bloop $version",'--generate-notes')
-          if ($version.Contains('-')) { $args += '--prerelease' }
+          if ($version.Contains('-')) { $args += '--prerelease' } else { $args += '--latest' }
           gh @args @assets
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

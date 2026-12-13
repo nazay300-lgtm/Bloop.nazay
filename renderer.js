@@ -1798,8 +1798,11 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
-  { id: '1.0.0-beta', version: '1.0.0 Beta', label: 'Текущая', tag: 'BETA', title: 'Bloop 1.0.0 Beta', date: 'Первый публичный бета-релиз', summary: 'Базовая версия мессенджера для тестирования в локальной сети и общей VPN-сети.', changes: ['Чаты, контакты и группы.', 'Голосовые и видеозвонки, групповые звонки и демонстрация экрана.', 'Автоматическое обнаружение пользователей в локальной сети.', 'Добавлена страница истории обновлений и инфраструктура проверки релизов. Источник GitHub нужно настроить перед публикацией.'] }
+  { id: '1.0.1', version: '1.0.1', label: 'Релиз', tag: 'UPDATE', title: 'Bloop 1.0.1', date: 'Исправление обновлений', summary: 'Технический выпуск: внешний вид и связь пока не изменены.', changes: ['Фактическая версия приложения вместо статического текста.', 'Проверка обновлений через публичный стабильный канал GitHub.', 'Кнопка установки загруженного обновления.'] },
+  { id: '1.0.0-beta.1', version: '1.0.0-beta.1', label: 'Релиз', tag: 'BETA', title: 'Bloop 1.0.0-beta.1', date: 'Автоматическая сборка', summary: 'Проверка публикации установщика.', changes: ['Автоматическая сборка и публикация через GitHub Actions.'] },
+  { id: '1.0.0-beta', version: '1.0.0-beta.0', label: 'Релиз', tag: 'BETA', title: 'Bloop 1.0.0 Beta', date: 'Первый публичный бета-релиз', summary: 'Базовая версия мессенджера для тестирования в локальной сети и общей VPN-сети.', changes: ['Чаты, контакты и группы.', 'Голосовые и видеозвонки, групповые звонки и демонстрация экрана.', 'Автоматическое обнаружение пользователей в локальной сети.', 'Добавлена страница истории обновлений и инфраструктура проверки релизов. Источник GitHub нужно настроить перед публикацией.'] }
 ];
+let installedBloopVersion = '';
 function renderReleaseHistory() {
   const strip = $('release-strip');
   if (!strip) return;
@@ -1811,7 +1814,7 @@ function renderReleaseHistory() {
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-selected', index === 0 ? 'true' : 'false');
     const version = document.createElement('span'); version.textContent = release.version;
-    const label = document.createElement('small'); label.textContent = release.label;
+    const label = document.createElement('small'); label.textContent = release.version === installedBloopVersion ? 'Установлена' : release.label;
     button.append(version, label);
     button.addEventListener('click', () => selectRelease(release.id));
     strip.appendChild(button);
@@ -2101,6 +2104,16 @@ function setupEventListeners() {
   if ($('btn-copy-local-address')) $('btn-copy-local-address').onclick = () => { const value = $('network-local-address')?.textContent || ''; if (value && value.includes('.')) { window.api?.writeClipboard(value); showToast('IP скопирован'); } else showToast('Сетевой IP не найден'); };
   refreshNetworkPanel();
   renderReleaseHistory();
+  window.api?.getAppVersion?.().then(version => {
+    installedBloopVersion = version;
+    if ($('updates-current-version')) $('updates-current-version').textContent = version;
+    document.title = `Bloop ${version}`;
+    renderReleaseHistory();
+  }).catch(() => { if ($('updates-current-version')) $('updates-current-version').textContent = 'Не определена'; });
+  if ($('btn-install-update')) $('btn-install-update').onclick = async () => {
+    const result = await window.api?.installUpdate?.();
+    if (!result?.ok) setUpdateStatus('Обновление ещё не готово к установке.');
+  };
   if ($('btn-check-updates')) $('btn-check-updates').onclick = async () => {
     setUpdateStatus('Проверяем наличие новой версии…');
     const result = await window.api?.checkForUpdates?.();
@@ -2111,13 +2124,17 @@ function setupEventListeners() {
     const messages = {
       checking: 'Проверяем наличие обновлений…',
       available: `Найдена версия ${info.version || ''}. Загрузка началась автоматически.`,
-      'not-available': 'Установлена последняя версия Bloop.',
+      'not-available': `Обновлений нет. Установлена ${installedBloopVersion || 'текущая версия'}${info.version ? '; на сервере ' + info.version : ''}.`,
       downloading: `Загрузка обновления: ${Math.round(info.percent || 0)}%`,
       downloaded: `Версия ${info.version || ''} загружена. Она установится после перезапуска Bloop.`,
       error: `Ошибка обновления: ${info.message || 'неизвестная ошибка'}`
     };
     setUpdateStatus(messages[info.status] || info.message || 'Состояние обновления изменилось.');
-    if (info.status === 'downloaded') showToast('Обновление загружено. Перезапустите Bloop для установки.');
+    if (info.status === 'downloaded') {
+      const install = $('btn-install-update');
+      if (install) { install.classList.remove('hidden'); install.style.display = ''; }
+      showToast('Обновление загружено. Нажмите «Установить» в настройках.');
+    }
   });
 
 

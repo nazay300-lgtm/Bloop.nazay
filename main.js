@@ -204,17 +204,26 @@ app.whenReady().then(() => {
   startLanDiscovery();
   createWindow();
 
-  // Auto-updates are available only in the installed/packaged build. The GitHub
-  // owner/repo placeholders in package.json must be replaced before publishing.
+  ipcMain.handle('get-app-version', () => app.getVersion());
+  // Auto-updates are available only in the installed/packaged build.
   if (autoUpdater) {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
-    autoUpdater.allowPrerelease = true;
+    // Use the stable, public GitHub Releases endpoint rather than the Atom beta feed.
+    autoUpdater.setFeedURL({ provider: 'generic', url: 'https://github.com/nazay300-lgtm/Bloop.nazay/releases/latest/download', channel: 'latest' });
+    autoUpdater.allowPrerelease = false;
+    autoUpdater.allowDowngrade = false;
+    let updateReady = false;
+    ipcMain.handle('install-update', () => {
+      if (!app.isPackaged || !updateReady) return { ok: false };
+      setImmediate(() => autoUpdater.quitAndInstall(false, true));
+      return { ok: true };
+    });
     autoUpdater.on('checking-for-update', () => toRenderer('update-status', { status: 'checking' }));
     autoUpdater.on('update-available', (info) => toRenderer('update-status', { status: 'available', version: info.version }));
-    autoUpdater.on('update-not-available', () => toRenderer('update-status', { status: 'not-available' }));
+    autoUpdater.on('update-not-available', (info) => toRenderer('update-status', { status: 'not-available', version: info.version }));
     autoUpdater.on('download-progress', (progress) => toRenderer('update-status', { status: 'downloading', percent: progress.percent }));
-    autoUpdater.on('update-downloaded', (info) => toRenderer('update-status', { status: 'downloaded', version: info.version }));
+    autoUpdater.on('update-downloaded', (info) => { updateReady = true; toRenderer('update-status', { status: 'downloaded', version: info.version }); });
     autoUpdater.on('error', (error) => toRenderer('update-status', { status: 'error', message: error.message }));
     ipcMain.handle('check-for-updates', async () => {
       if (!app.isPackaged) return { status: 'unavailable', message: 'В режиме разработки автообновление отключено. Проверьте его в установленной сборке.' };

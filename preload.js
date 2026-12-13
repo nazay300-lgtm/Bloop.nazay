@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('api', {
   disconnectFromPeer: (ip) => ipcRenderer.send('disconnect-from-peer', ip),
   sendWsMessage: (ip, msg) => ipcRenderer.send('send-ws-message', { ip, msg }),
   quitApp: () => ipcRenderer.send('quit-app'),
+  getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  installUpdate: () => ipcRenderer.invoke('install-update'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   onUpdateStatus: (cb) => ipcRenderer.on('update-status', (e, data) => cb(data)),
   writeClipboard: (text) => { try { clipboard.writeText(text); return true; } catch (e) { return false; } },
