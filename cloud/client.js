@@ -98,7 +98,7 @@ const Cloud=(()=>{
   if(!configured)return;
   try{const v=await window.api.cloudVaultRead();if(v&&appState.user.cloudUsername===v.username){const r=await call('/me',{},v.token);if(r.user.code!==appState.user.friendCode)throw Error('Идентификатор профиля не совпадает');auth=v;await sync()}}
   catch(e){console.warn('Cloud init:',e.message)}
-  setInterval(()=>{if(auth)sync()},6000)
+  let lastPoll=0;setInterval(()=>{const period=isInCall||startCall.connecting||incomingOfferData?6000:12000;if(auth&&Date.now()-lastPoll>=period){lastPoll=Date.now();sync()}},3000)
  }
  return {init,setupUI,refreshUI,renderRequests,call,signal,isFriend:code=>friends.has(code)||appState.contacts.some(c=>c.cloud&&c.friendCode===code&&!c.cloudRemoved),get ready(){return ready},get incomingCount(){return incoming.length}};
 })();

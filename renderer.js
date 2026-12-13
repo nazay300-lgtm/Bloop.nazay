@@ -1086,7 +1086,7 @@ async function startCall() {
   if(!peer?.pc || peer.dataChannel?.readyState!=='open'){
     if(startCall.connecting)return;
     startCall.connecting=true;showToast('Подключаемся к '+contact.name+'…');
-    try{await ensureContactConnected(contact);for(let i=0;i<55&&!isInCall;i++){peer=peers.get(contact.ip);if(peer?.dataChannel?.readyState==='open')break;await new Promise(r=>setTimeout(r,200));}}
+    try{await ensureContactConnected(contact);for(let i=0;i<(contact.cloud?150:55)&&!isInCall;i++){peer=peers.get(contact.ip);if(peer?.dataChannel?.readyState==='open')break;await new Promise(r=>setTimeout(r,200));}}
     finally{startCall.connecting=false;}
   }
   if(isInCall)return;
@@ -2037,6 +2037,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'1.5.0',version:'1.5.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.5.0',date:'Каталог и оптика',summary:'Подготовлено подключение глобального каталога; улучшены отражения льда и курсора.',changes:['Сетевой аккаунт и поиск по уникальному @юзернейму после развёртывания сервера.','Серверные заявки в друзья и запросы перезвонить.','Оптимизированная частота синхронизации для четырёх пользователей.','Движущийся свет, переливы на гранях льда и мягкий отклик на курсор.']},
   {id:'1.4.0',version:'1.4.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.4.0',date:'Доступность и DEV',summary:'Работа в трее, запросы перезвонить, адрес профиля и локальный тест звонка.',changes:['При закрытии окна Bloop может оставаться на связи; автозапуск включается отдельно.','Интернет-маршрут предпочтителен; LAN остаётся резервом.','Запросы перезвонить хранятся локально до встречи двух клиентов в сети.','DEV-предпросмотр звонка и выбор экрана или окна.','Упрощён профиль, улучшена водная сцена.']},
   {id:'1.3.0',version:'1.3.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.3.0',date:'Связь без ручного IP',summary:'Экспериментальный интернет-поиск по коду и обновлённая арктическая сцена.',changes:['Поиск по полному коду через бесплатный PeerServer; LAN остаётся резервным вариантом.','Автоматическое подключение к сохранённым друзьям и фильтр контактов.','Локальная очередь текстовых сообщений, отметки отправки и доставки.','Улучшены световые эффекты и добавлен режим снижения нагрузки.']},
   {id:'1.2.0',version:'1.2.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.2.0',date:'Интерфейс и связь',summary:'Быстрый запуск без заставки, новая повседневная компоновка и улучшения общения.',changes:['Мгновенный вход и локальное редактирование аватарок.','Группы передаются друзьям при соединении.','Статусы контактов и реальные показатели WebRTC в звонке.','Демонстрация экрана больше не перекрывает весь интерфейс автоматически.']},

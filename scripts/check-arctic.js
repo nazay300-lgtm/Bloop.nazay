@@ -16,3 +16,5 @@ assert(html.includes('internet.js'));for(const id of ['internet-friend-code','in
 assert(html.includes('arctic-effects'));assert(js.includes('flushPeerOutbox')&&js.includes('text_ack'));assert(fs.existsSync('caustic.svg'));console.log('Arctic 1.3 UI and outbox contract OK');
 
 assert(html.includes('dev.js'));for(const id of ['dev-enabled','dev-start','dev-count','dev-call-bar','profile-public-address','background-keep','missed-calls-list'])assert(ids.includes(id),'missing '+id);assert(js.includes('callback_request')&&js.includes('callback_ack'));assert(fs.existsSync('water.svg'));const dev=fs.readFileSync('dev.js','utf8');assert(!/sendOverChannel|connectRoute|RTCPeerConnection/.test(dev),'preview must be local');console.log('Arctic 1.4 contracts OK');
+
+assert(html.includes('cloud/client.js'));for(const id of ['cloud-query','cloud-search','cloud-account-modal','cloud-register','cloud-requests'])assert(ids.includes(id),'missing '+id);assert(fs.existsSync('cloud/config.js'));console.log('Arctic 1.5 directory UI contract OK');
