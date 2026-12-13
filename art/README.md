@@ -1,2 +1,0 @@
-# Abyss materials
-Clean image crops from the two user-approved Bloop concept images (chat and call). No UI pixels, mockup text, fake status badges or participant portraits are embedded. The four WebP files are deliberately compact for runtime use. ice-mask.svg defines the scalable silhouette independently of the live controls. GPU water refracts the surface texture; CSS provides static/animated fallback. No external image service is required.

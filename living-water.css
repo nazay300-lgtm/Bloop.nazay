@@ -1,7 +1,4 @@
-/* Living water 1.7.3: same composition, optical motion instead of global mouse glow. */
-.living-caustics{position:absolute;inset:-3% -6% auto 22%;width:84%;height:44%;z-index:1;pointer-events:none;opacity:0;mask-image:linear-gradient(#000 0%,#000 15%,#0008 50%,transparent 97%)}
-.live-water-ready .living-caustics{opacity:.93}
-.live-water-ready .glacial-surface{opacity:.21}
+/* Frost Classic: soft, open water reflections; no cellular grid or global mouse glow. */
 .glacial-surface{animation:surface-float 12s ease-in-out infinite alternate}
 .glacial-floor{animation-duration:21s}
 .glacial-rays{animation:living-rays 13s ease-in-out infinite alternate}
@@ -39,3 +36,26 @@
 .effects-off .local-reflect:after{display:none!important}.effects-off .contact-item.local-reflect,.effects-off .call-ctrl-btn.local-reflect{transform:none}
 .window-hidden .ice-inner-light:before,.window-hidden .ice-inner-light:after,.ambient-paused .ice-inner-light:before,.ambient-paused .ice-inner-light:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.living-caustics,.local-water-ring{display:none!important}.ice-inner-light:before,.ice-inner-light:after{animation:none!important}.local-reflect{transform:none!important}}
+
+/* Keep the 1.7.4 composition. Only the optical layers change. */
+.glacial-surface{opacity:.82;animation:classic-surface 17s ease-in-out infinite alternate;transform-origin:50% 0;overflow:visible}
+.water-current{position:absolute;inset:-4% -5% 0;pointer-events:none;background:url('glacial-water.svg') 55% 0/110% 86% no-repeat;transform:scaleX(-1);opacity:.28;animation:classic-current 23s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes classic-surface{from{transform:translate3d(-1%,0,0) scale(1.025,1);opacity:.69}to{transform:translate3d(1.7%,1.3%,0) scale(1.065,1.06);opacity:.86}}
+@keyframes classic-current{from{transform:scaleX(-1) translate3d(-2%,0,0);opacity:.16}to{transform:scaleX(-1) translate3d(3%,3%,0) scale(1.07,1.1);opacity:.33}}
+.glacial-floor{opacity:.12;animation-duration:29s}
+.glacial-rays{opacity:.60;filter:blur(9px);animation-duration:20s}
+@keyframes living-rays{0%{transform:rotate(-1.7deg) scaleX(.98);opacity:.45}50%{opacity:.64}100%{transform:rotate(2deg) scaleX(1.025);opacity:.54}}
+.glacial-dust{opacity:.25;animation-duration:42s}
+.ice-inner-light:after{opacity:.12;animation-duration:21s}
+.contact-item.local-reflect,.group-contact-item.local-reflect{transform:none}
+.contact-item.local-reflect:after,.group-contact-item.local-reflect:after{background:radial-gradient(ellipse 60% 95% at var(--local-x,50%) var(--local-y,50%),#d8f7ff18,transparent 86%)}
+.find-direct.local-reflect:after,.create-direct.local-reflect:after,.brutal-btn.local-reflect:after,.call-ctrl-btn.local-reflect:after,.icon-btn.local-reflect:after,.send-btn.local-reflect:after{background:radial-gradient(ellipse 48% 92% at var(--local-x,50%) var(--local-y,50%),#e3f9ff22,transparent 90%)}
+.local-water-ring{border-color:#e8fbff64;box-shadow:none;animation-duration:.42s}.local-water-ring:after{display:none}
+@keyframes local-water-ring{to{transform:translate(-50%,-50%) scale(7);opacity:0}}
+@keyframes classic-message-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.message-row{animation:classic-message-in .18s ease-out both}
+.effects-off .message-row{animation:none}
+.window-hidden .water-current,.ambient-paused .water-current,.window-hidden .message-row,.ambient-paused .message-row{animation-play-state:paused!important}
+body[data-bloop-scene=call] #arctic-world{visibility:hidden}
+body[data-bloop-scene=call] #arctic-world *,body[data-bloop-scene=call] #arctic-world *:before,body[data-bloop-scene=call] #arctic-world *:after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.water-current,.message-row{animation:none!important}}

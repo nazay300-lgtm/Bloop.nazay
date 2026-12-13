@@ -30,21 +30,12 @@ jobs:
           node --check dev.js
           node --check radmin-net.js
           node --check call-layout.js
-          node --check north-motion.js
+          node --check living-water.js
           node --check frost-scenes.js
-          node --check depth.js
           node scripts/test-call-layout.js
           npx electron scripts/test-electron-layout.cjs
-          npx electron scripts/test-depth.cjs
           node scripts/check-arctic.js
           node scripts/test-radmin.js
-      - name: Store interface preview
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Bloop-interface-preview
-          path: build/ui-preview/*.png
-          if-no-files-found: warn
       - name: Build Windows installer
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

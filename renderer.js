@@ -594,7 +594,7 @@ async function handleChannelMessage(peer, data) {
       saveStateToStorage();
       if (contact.id === appState.activeContactId) {
         const el = document.querySelector(`[data-msg-id="${data.msgId}"]`);
-        if (el) el.closest('.message-row').remove();Depth.chatChanged();
+        if (el) el.closest('.message-row').remove();
       }
     }
     return;
@@ -638,7 +638,7 @@ async function handleChannelMessage(peer, data) {
       if (!contact) return;
 
       const msg = { id: data.fileId, sender: 'them', text: localUrl, msgType };
-      contact.history.push(msg);Depth.received(contact,msg);
+      contact.history.push(msg);
       if (contact.id === appState.activeContactId) appendMessageToDOM(msg, contact);
       saveStateToStorage();
       peer.incomingFiles.delete(data.fileId);
@@ -680,7 +680,7 @@ async function handleChannelMessage(peer, data) {
         if(!group.members.includes(peer.friendCode))return;
         if(group.history.some(m=>m.id===data.id)){sendOverChannel(peer,{type:'text_ack',id:data.id});return}
         const msg={id:data.id,sender:'them',text:plain,msgType:'text',fromName:peer.friendName||data.fromName||'Участник',createdAt:Date.now()};
-        group.history.push(msg);Depth.received(group,msg);
+        group.history.push(msg);
         if (group.id === appState.activeContactId) appendMessageToDOM(msg, group);
         else showToast(`Сообщение в ${group.name}`);
         if(saveStateToStorage())sendOverChannel(peer,{type:'text_ack',id:msg.id});
@@ -693,7 +693,7 @@ async function handleChannelMessage(peer, data) {
     if (!contact) return;
     if(contact.history.some(m=>m.id===data.id)){sendOverChannel(peer,{type:'text_ack',id:data.id});return}
     const msg={id:data.id,sender:'them',text:plain,msgType:'text',createdAt:Date.now()};
-    contact.history.push(msg);Depth.received(contact,msg);
+    contact.history.push(msg);
     if (contact.id === appState.activeContactId) appendMessageToDOM(msg, contact);
     else showToast(`Сообщение от ${contact.name}`);
     if(saveStateToStorage())sendOverChannel(peer,{type:'text_ack',id:msg.id});
@@ -709,7 +709,7 @@ async function handleChannelMessage(peer, data) {
   if (data.type === 'call_chat_message') {
     if (!isInCall) return;
     callChatMessages.push({ id: data.id, sender: 'them', text: data.text, fromCode: data.fromCode, fromName: data.fromName, timestamp: data.timestamp });
-    if (isCallChatOpen()&&BloopScenes.current==='call') renderCallChatMessages();else Depth.callUnread();
+    if (isCallChatOpen()) renderCallChatMessages();
     return;
   }
 
@@ -1130,12 +1130,12 @@ function endCall(silent = false) {
   callChatMessages = [];
   isInCall = false;
   isMuted = false;
-  callSettings.mutedPeers.clear();Depth.resetCall();
+  callSettings.mutedPeers.clear();
 }
 
 let callSessionId=0;
 function openCallScreen() {
-  callSessionId++;Depth.resetCall();setMuteUI(isMuted);
+  callSessionId++;
   BloopScenes.show('call');
   $('call-video-grid').innerHTML = '';
   $('call-title').textContent = callTitle || 'Звонок';
@@ -1346,7 +1346,7 @@ function applyVolumeToPeer(peer) {
   const key1 = peer.friendCode;
   const key2 = peer.ip;
   const isMutedPeer = callSettings.mutedPeers.has(key1) || callSettings.mutedPeers.has(key2);
-  peer.remoteAudio.volume = isMutedPeer||Depth.deafened ? 0 : Math.max(0, Math.min(1, callSettings.masterVolume*Depth.volume(key1||key2)));
+  peer.remoteAudio.volume = isMutedPeer ? 0 : Math.max(0, Math.min(1, callSettings.masterVolume));
 }
 
 function applyAudioSettings() { peers.forEach(p => applyVolumeToPeer(p)); }
@@ -1408,14 +1408,14 @@ function renderParticipantMuteList() {
     const av = document.createElement('img');
     av.src = p.friendAvatar || defaultAvatar;
     av.className = 'participant-mute-avatar';
-    row.appendChild(av);row.appendChild(name);cb.title='Заглушить';cb.setAttribute('aria-label','Заглушить '+name.textContent);row.appendChild(cb);
-    Depth.addVolume(row,key,()=>applyVolumeToPeer(p));list.appendChild(row);
+    row.appendChild(av); row.appendChild(name); row.appendChild(cb);
+    list.appendChild(row);
   });
 }
 
 function minimizeCall() {
   if(!isInCall)return;
-  closeCallSettings();$('call-chat-panel').classList.add('hidden');BloopScenes.show('mini');
+  BloopScenes.show('mini');
   $('mini-call-title').textContent = callTitle || 'Звонок';
   $('mini-call-timer').textContent = $('call-timer').textContent || '00:00';
   setMuteUI(isMuted);
@@ -1458,7 +1458,7 @@ function toggleCallChat() {
   if (!panel) return;
   if (isCallChatOpen()) panel.classList.add('hidden');
   else {
-    $('call-settings-panel').classList.add('hidden');panel.classList.remove('hidden');Depth.clearCallUnread();
+    $('call-settings-panel').classList.add('hidden');panel.classList.remove('hidden');
     renderCallChatMessages();
     setTimeout(() => $('call-chat-input').focus(), 50);
   }
@@ -1489,7 +1489,6 @@ function sendCallChatMessage() {
   const input = $('call-chat-input');
   const text = input.value.trim();
   if (!text) return;
-  if(text.length>4000)return showToast('До 4000 символов в чате звонка');
   if (!isInCall) return;
 
   const msg = { id: genMsgId(), sender: 'me', text, fromCode: appState.user.friendCode, fromName: appState.user.nickname, timestamp: Date.now() };
@@ -1531,7 +1530,7 @@ async function toggleScreenShare() {
   try {
     if(!isInCall)return showToast('Сначала начни звонок');
     btnShare.disabled=true;
-    const session=callSessionId,captured=await navigator.mediaDevices.getDisplayMedia({video:Depth.captureConstraints(),audio:false});
+    const session=callSessionId,captured=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:30,max:30}},audio:false});
     if(!isInCall||session!==callSessionId){captured.getTracks().forEach(t=>t.stop());return;}screenStream=captured;
     const track = screenStream.getVideoTracks()[0];
     if(!track)throw new Error('Нет видеопотока');
@@ -1675,7 +1674,7 @@ async function sendMessage() {
   contact.history.push(msg);
   appendMessageToDOM(msg, contact);
   input.value = '';
-  autoResizeInput();Depth.clearDraft(contact);
+  autoResizeInput();
   saveStateToStorage();
 
   for(const code of recipients){const c=groupMemberContact(code);if(c)ensureContactConnected(c,null,true)}
@@ -1760,7 +1759,6 @@ function showToast(message) {
   const c = $('toast-container');
   if (!c) return;
   const t = document.createElement('div');
-  while(c.children.length>=4)c.firstElementChild.remove();
   t.className = 'toast';
   t.textContent = message;
   c.appendChild(t);
@@ -1768,7 +1766,7 @@ function showToast(message) {
 }
 
 function hardReset() {
-  localStorage.removeItem('bloop_state');localStorage.removeItem('bloop_depth_drafts');localStorage.removeItem('bloop_depth_preferences');
+  localStorage.removeItem('bloop_state');
   localStorage.removeItem('bloop_binds');
   localStorage.removeItem('bloop_theme');
   localStorage.removeItem('bloop_grad_color');
@@ -1851,12 +1849,14 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'2.0.2',version:'2.0.2',label:'Релиз',tag:'CLASSIC',title:'Bloop 2.0.2',date:'Возвращение Frost',summary:'Интерфейс и механики из 1.7.4, новые мягкие отражения воды без сетки.',changes:['Восстановлен исходный срез Frost перед обновлением Depth.','Сетчатая текстура и клеточный WebGL-шейдер заменены мягкими раздельными водными бликами.','Сохранены айсберг, ледяные переходы, Radmin, DEV и обновления.','Улучшены локальные эффекты без глобального свечения курсора.']}, 
  {id:'2.0.1',version:'2.0.1',label:'Релиз',tag:'GLACIER',title:'Bloop 2.0.1',date:'Детализация льда и воды',summary:'Развитие North: более сложная ледяная кромка, внутренние слои льда, отражения на воде и глубокое окружение.',changes:['Неровная ледяная стена с мелкими сколами, гранями и внутренними прожилками.','Мягкие отражения у поверхности воды и многослойный дальний рельеф.','Согласованные материалы кнопок, чатов и звонка.','Без фотографий, пузырьков, WebGL и изменений сети.']},
  {id:'2.0.0',version:'2.0.0',label:'Релиз',tag:'NORTH',title:'Bloop 2.0.0',date:'Север',summary:'Единый графический стиль: ледяная стена, северный свет, спокойные матовые панели.',changes:['Полностью заменено оформление окружения, без фотографий, WebGL и имитации пузырьков.','Главная сцена, звонок, настройки, профиль и сообщения оформлены в одной системе.','Сохранены сетевые функции, DEV, черновики, громкость и автообновление.','Добавлены проверки границ главной сцены и сохранение тестовых кадров.']},
  {id:'1.9.1',version:'1.9.1',label:'Релиз',tag:'ABYSS',title:'Bloop 1.9.1',date:'Полировка композиции',summary:'Контраст ледяной пещеры и пропорции карточек звонка приближены к референсу.',changes:['Исправлен конфликт со старым затемнением ледяной стены.','Соотношение большой и боковой областей звонка приближено к 2:1.','Добавлено сохранение реальных тестовых кадров интерфейса в сборке.']},
  {id:'1.9.0',version:'1.9.0',label:'Релиз',tag:'ABYSS',title:'Bloop 1.9.0',date:'Ледяная глубина',summary:'Материалы из утверждённых референсов, новая оптика и отдельная ледяная пещера звонка.',changes:['Текстуры настоящего визуального референса вместо линий и многоугольников.','Динамическое преломление фактуры воды, объёмные лучи, пузырьки и внутренний свет льда.','Стеклянные панели, отдельная сцена звонка, большой собеседник и компактный док.','Статические материалы при отключённых эффектах. Сохранены Radmin, чаты и DEV.']},
  {id:'1.8.1',version:'1.8.1',label:'Релиз',tag:'DEPTH',title:'Bloop 1.8.1',date:'Проверка удобства',summary:'Полировка большого обновления Depth и тесты реального интерфейса.',changes:['Редактирование корректно активирует отправку.','Панели звонка закрываются при сворачивании.','Проверки черновиков, избранного, поиска и DEV-звонка в Electron.']},
  {id:'1.8.0',version:'1.8.0',label:'Релиз',tag:'DEPTH',title:'Bloop 1.8.0',date:'Глубина',summary:'Улучшения чатов, звонков, управления и живой арктической среды.',changes:['Три режима освещения и три уровня эффектов.','Избранные чаты, черновики, непрочитанные, поиск и быстрые действия.','Индивидуальная громкость, отключение входящего звука и выбор качества демонстрации.','Новые эффекты отправки, даты, активные состояния, клавиатурные сокращения.']},
+
  {id:'1.7.4',version:'1.7.4',label:'Релиз',tag:'FROST',title:'Bloop 1.7.4',date:'Ледяной переход',summary:'Независимые сцены, замерзание стекла при переходе и более ясные элементы звонка.',changes:['Главный интерфейс полностью отключён при полноэкранном звонке.','Иней закрывает сцену перед переключением и тает после него.','Сворачивание не сбрасывает таймер или медиапотоки.','Уточнены состояния кнопок, чат и настройки открываются отдельно.']},
  {id:'1.7.3',version:'1.7.3',label:'Релиз',tag:'LIVING WATER',title:'Bloop 1.7.3',date:'Живая вода и лёд',summary:'Динамические водяные преломления, свет внутри айсберга и локальные реакции интерфейса.',changes:['Анимируемая водяная каустика с GPU и CSS-резервом.','Свет перемещается внутри ледяной стены, её форма сохраняется.','Разные реакции карточек, кнопок, сообщений и поля ввода.','Ограничена частота отрисовки, эффекты останавливаются в фоне.']},
  {id:'1.7.2',version:'1.7.2',label:'Релиз',tag:'GLACIAL',title:'Bloop 1.7.2',date:'Восстановление референса',summary:'Цельная ледяная боковая стена, мягкие подводные лучи и обновлённая композиция.',changes:['Айсберг теперь занимает всю боковую панель, а не узкую полоску.','Убрана прямоугольная рамка бокового меню.','Каустика приглушена и сосредоточена у поверхности.','Масштаб профилей, кнопок и сообщений приведён к референсу.']},
@@ -2025,7 +2025,7 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
-  setupDevUI();Depth.setup();
+  setupDevUI();
   const find=()=>{refreshNetworkPanel();renderNearbyUsers();openModal('find-user-modal');setTimeout(()=>$('nearby-search')?.focus(),80)};
   $('radmin-refresh').onclick=async()=>{try{renderRadminStatus(await window.api.refreshRadmin());renderNearbyUsers()}catch{showToast('Не удалось проверить Radmin')}};
   $('contact-filter').oninput=renderActiveTab;
@@ -2303,10 +2303,10 @@ function setupEventListeners() {
   if ($('btn-send')) $('btn-send').onclick = sendMessage;
   if (input) {
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey&&!e.isComposing) { e.preventDefault(); sendMessage(); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
     input.addEventListener('input', () => {
-      autoResizeInput();Depth.inputChanged();
+      autoResizeInput();
       sendTypingStatus();
     });
   }
@@ -2397,14 +2397,14 @@ function cancelEditMessage() {
   editingMsgId = null;
   $('chat-input').value = '';
   $('edit-message-banner').classList.add('hidden');
-  Depth.restoreDraft();autoResizeInput();
+  autoResizeInput();
 }
 function startEditMessage(msg, contact) {
   if (msg.msgType !== 'text') return showToast('Можно редактировать только текст');
-  Depth.rememberDraft();editingMsgId = msg.id;
+  editingMsgId = msg.id;
   $('chat-input').value = msg.text;
   $('chat-input').focus();
-  $('edit-message-banner').classList.remove('hidden');Depth.inputChanged();
+  $('edit-message-banner').classList.remove('hidden');
   autoResizeInput();
 }
 function deleteMessage(msg, contact, forAll) {
@@ -2511,8 +2511,7 @@ function removeFriend(contact){
 function appendMessageToDOM(msg, contact) {
   const chat = $('chat-messages');
   if (!chat) return;
-  const isMe = msg.sender === 'me',stick=Depth.rebuilding||isMe||Depth.nearBottom(chat);
-  Depth.daySeparator(chat,msg);
+  const isMe = msg.sender === 'me';
   const row = document.createElement('div');
   row.className = `message-row ${isMe ? 'user-row' : 'bot-row'}`;
 
@@ -2559,10 +2558,9 @@ function appendMessageToDOM(msg, contact) {
   if(!isMe&&msg.fromName){const author=document.createElement('small');author.className='message-author';author.textContent=msg.fromName;bubble.prepend(author)}
   if(isMe&&msg.delivery){const meta=document.createElement('small');meta.className='message-delivery';meta.id='delivery-'+msg.id;meta.textContent=deliveryLabel(msg);bubble.append(meta)}
   if(Number.isFinite(msg.createdAt)){const when=document.createElement('time');when.className='message-time';when.textContent=new Date(msg.createdAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});bubble.append(when)}
-  row.appendChild(bubble);Depth.decorateMessage(row,msg,contact);
+  row.appendChild(bubble);
   chat.appendChild(row);
-  if(stick)chat.scrollTop=chat.scrollHeight;
-  if(!Depth.rebuilding)Depth.chatChanged();
+  chat.scrollTop = chat.scrollHeight;
 }
 function autoResizeInput() {
   const input = $('chat-input');
@@ -2614,16 +2612,13 @@ function applyWallpaperToChat(wallpaper) {
 function switchChat(contactId) {
   const contact = appState.contacts.find(c => c.id === contactId);
   if (!contact) { appState.activeContactId = null; $('arctic-chat')?.classList.remove('has-contact'); return; }
-  Depth.beforeSwitch();
   appState.activeContactId=contactId;if(contact.type==='peer'){contact.ip=preferredRoute(contact);if(contact.ip)ensureContactConnected(contact,null,true)}saveStateToStorage();
   cancelEditMessage();
   renderActiveTab();
   $('chat-with-name').textContent = contact.name;
   const chat = $('chat-messages');
   chat.innerHTML = '';
-  Depth.rebuilding=true;
-  try{if(contact.history)contact.history.forEach(m=>appendMessageToDOM(m,contact));}finally{Depth.rebuilding=false;}
-  Depth.afterSwitch(contact);
+  if (contact.history) contact.history.forEach(m => appendMessageToDOM(m, contact));
 
   applyWallpaperToChat(contact.wallpaper);
 
@@ -2653,7 +2648,6 @@ function renderActiveTab() {
   const av=$('chat-header-avatar');if(current&&av){const src=current.avatar||defaultAvatar;if(av.getAttribute('src')!==src)av.src=src;av.onerror=()=>{av.onerror=null;av.src=defaultAvatar};$('chat-header-presence').dataset.state=current.type==='group'?'group':contactStatus(current).state;}
   if (appState.activeTab === 'groups') renderGroups();
   else renderContacts();
-  Depth.header(current);
 }
 function contactStatus(c) {
   const peer=c?.ip && peers.get(c.ip);
@@ -2667,7 +2661,7 @@ function renderContacts() {
   if (!list) return;
   list.innerHTML = '';
   const q=String($('contact-filter')?.value||'').trim().toLowerCase();
-  const filtered=appState.contacts.filter(c=>c.type==='peer'&&!c.hiddenFromList&&(!q||String(c.name).toLowerCase().includes(q.replace(/^@/,'')))).sort((a,b)=>Depth.compare(a,b,contactStatus));
+  const filtered=appState.contacts.filter(c=>c.type==='peer'&&!c.hiddenFromList&&(!q||String(c.name).toLowerCase().includes(q.replace(/^@/,'')))).sort((a,b)=>Number(contactStatus(b).state==='connected')-Number(contactStatus(a).state==='connected'));
   if (filtered.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
@@ -2692,7 +2686,7 @@ function renderContacts() {
     const n=document.createElement('strong');n.textContent=c.name;
     const status=contactStatus(c);const small=document.createElement('small');small.textContent=status.label;
     s.append(n,small);const dot=document.createElement('i');dot.className='presence-dot '+status.state;
-    el.append(img,s,dot);Depth.decorateContact(el,c);
+    el.append(img,s,dot);
     list.appendChild(el);
   });
 }
@@ -2701,7 +2695,7 @@ function renderGroups() {
   if (!list) return;
   list.innerHTML = '';
   const q=String($('contact-filter')?.value||'').trim().toLowerCase();
-  const groups=appState.contacts.filter(c=>c.type==='group'&&(!q||String(c.name).toLowerCase().includes(q))).sort((a,b)=>Depth.compare(a,b));
+  const groups=appState.contacts.filter(c=>c.type==='group'&&(!q||String(c.name).toLowerCase().includes(q)));
   if (groups.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
@@ -2719,7 +2713,7 @@ function renderGroups() {
     const s=document.createElement('span');s.className='contact-copy';
     const n=document.createElement('strong');n.textContent=g.name;
     const small=document.createElement('small');small.textContent=(g.members.length+1)+' участников';
-    s.append(n,small);el.append(img,s);Depth.decorateContact(el,g);
+    s.append(n,small);el.append(img,s);
     list.appendChild(el);
   });
 }
@@ -2996,7 +2990,7 @@ function setupGlobalKeyHandlers() {
     }
 
     keysDown.add(normalizeCode(e.code));
-    if (!e.repeat && userBinds.muteMic && matchBind(keysDown, userBinds.muteMic)) {
+    if (userBinds.muteMic && matchBind(keysDown, userBinds.muteMic)) {
       e.preventDefault();
       if (isInCall) toggleMute();
     }
@@ -3004,5 +2998,5 @@ function setupGlobalKeyHandlers() {
 
   document.addEventListener('keyup', (e) => {
     keysDown.delete(normalizeCode(e.code));
-  });window.addEventListener('blur',()=>keysDown.clear());
+  });
 }
