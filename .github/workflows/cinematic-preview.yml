@@ -1,13 +1,13 @@
 name: Bloop cinematic environment preview
 on:
   push:
-    branches: [cinematic-preview]
+    branches: [cinematic-preview, cinematic-refinement]
     paths: ['cinematic/**','.github/workflows/cinematic-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: bloop-cinematic-preview
+  group: bloop-cinematic-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   render:
@@ -23,11 +23,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg libgl1 libx11-6 libxi6 libxrender1 libxfixes3 libxxf86vm1
-          curl -fL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
-          mkdir -p /tmp/blender
-          tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
-          echo /tmp/blender >> "$GITHUB_PATH"
-          /tmp/blender/blender --version
+          if curl -fL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz; then
+            mkdir -p /tmp/blender
+            tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+            echo /tmp/blender >> "$GITHUB_PATH"
+            /tmp/blender/blender --version
+          else
+            echo "Official download unavailable; using distribution Blender and the existing denoiser fallback."
+            sudo apt-get install -y blender
+            blender --version
+          fi
       - name: Check Python syntax
         run: python3 -m py_compile cinematic/render_scene.py
       - name: Render actual scene in Cycles

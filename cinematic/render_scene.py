@@ -22,7 +22,8 @@ s.cycles.use_denoising=True
 s.cycles.max_bounces=8
 s.cycles.transmission_bounces=4
 s.cycles.volume_bounces=2
-s.cycles.adaptive_threshold=.045
+s.cycles.adaptive_threshold=.035
+s.view_settings.exposure=.35
 s.render.resolution_x=a.width
 s.render.resolution_y=round(a.width*9/16)
 s.render.resolution_percentage=100
@@ -57,18 +58,18 @@ def ice_material():
     m,n,l=mat('Glacial blue ice | layered fractures')
     out=n.new('ShaderNodeOutputMaterial')
     bs=n.new('ShaderNodeBsdfPrincipled')
-    socket(bs,'IOR',1.31);socket(bs,'Transmission Weight',.28)
+    socket(bs,'IOR',1.31);socket(bs,'Transmission Weight',.36)
     socket(bs,'Coat Weight',.21);socket(bs,'Coat Roughness',.14)
     coord=n.new('ShaderNodeTexCoord').outputs['Object']
-    broad=tex(n,l,coord,.7,5)
-    col=ramp(n,l,broad.outputs['Fac'],[(.18,(.013,.10,.17,1)),(.5,(.072,.29,.40,1)),(.76,(.38,.69,.77,1)),(.92,(.72,.87,.90,1))])
+    broad=tex(n,l,coord,.92,3)
+    col=ramp(n,l,broad.outputs['Fac'],[(.18,(.013,.10,.17,1)),(.46,(.035,.20,.30,1)),(.69,(.25,.56,.72,1)),(.85,(.67,.86,.94,1))])
     mapping=n.new('ShaderNodeVectorMath');mapping.operation='MULTIPLY';l.new(coord,mapping.inputs[0]);mapping.inputs[1].default_value=(1.1,1.7,.52)
     vor=n.new('ShaderNodeTexVoronoi');vor.feature='DISTANCE_TO_EDGE';socket(vor,'Scale',2.8);l.new(mapping.outputs[0],vor.inputs['Vector'])
     cracks=ramp(n,l,vor.outputs['Distance'],[(0,(.80,.94,1,1)),(.022,(.46,.72,.85,1)),(.067,(.04,.12,.17,1)),(.14,(0,0,0,1))])
     mix=n.new('ShaderNodeMixRGB');mix.blend_type='SCREEN';mix.inputs[0].default_value=.13;l.new(col,mix.inputs[1]);l.new(cracks,mix.inputs[2]);l.new(mix.outputs[0],bs.inputs['Base Color'])
     fine=tex(n,l,coord,13,4)
-    rough=ramp(n,l,fine.outputs['Fac'],[(.15,(.12,.12,.12,1)),(.85,(.40,.40,.40,1))]);l.new(rough,bs.inputs['Roughness'])
-    bump=n.new('ShaderNodeBump');socket(bump,'Strength',.32);socket(bump,'Distance',.20);l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
+    rough=ramp(n,l,fine.outputs['Fac'],[(.15,(.085,.085,.085,1)),(.85,(.31,.31,.31,1))]);l.new(rough,bs.inputs['Roughness'])
+    bump=n.new('ShaderNodeBump');socket(bump,'Strength',.20);socket(bump,'Distance',.075);l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
     l.new(bs.outputs[0],out.inputs['Surface'])
     absorb=n.new('ShaderNodeVolumeAbsorption');socket(absorb,'Color',(.22,.67,.83,1));socket(absorb,'Density',.21);l.new(absorb.outputs[0],out.inputs['Volume'])
     return m
@@ -79,15 +80,16 @@ def wall(name,side='left',edge=-2.65,ybase=-.4,zlow=-5.0,zhigh=5.0,seed=1):
     for back in range(2):
       for j in range(nz+1):
         z=zlow+(zhigh-zlow)*j/nz
-        e=edge+.31*sin(z*1.65+seed)+.19*sin(z*4.1+seed)+.12*sin(z*8.2)+.055*sin(z*23)
+        e=edge+.48*noise.fractal(Vector((seed*.42,z*.53,1.7)),.92,2.1,4)+.15*sin(z*2.9+seed)+.055*noise.noise(Vector((z*7.2,seed,2.1)))
         for i in range(nx+1):
           u=i/nx;x=-11+(e+11)*u
           if side=='right':x=-x
-          p=Vector((x*.9,z*.85,seed*.7))
-          d=noise.fractal(p,1.0,2.0,4)
-          y=ybase+(.48*d+.23*sin(z*1.3+x*.7))*(.55+.45*u)
-          # A luminous bevel/ridge, not a flat picture mask.
-          y+=.65*(u**11)+.16*sin(z*3.1+u*4)
+          p=Vector((x*.68+z*.32,z*.47-x*.27,seed*.7))
+          d=noise.fractal(p,.91,2.05,4)
+          ridge=1.0-abs(noise.noise(Vector((x*.72-z*.37,z*.36+x*.18,seed))))
+          y=ybase+(.92*d+.48*ridge)*(.55+.45*u)
+          # Sculpted curved ice edge, without periodic horizontal ledges.
+          y+=1.15*(u**9)+.11*noise.noise(Vector((z*3.1,u*6,seed)))
           if back:y+=3.8+.35*sin(z*.9)
           v.append((x,y,z))
     row=nx+1;layer=row*(nz+1)
@@ -107,15 +109,32 @@ def wall(name,side='left',edge=-2.65,ybase=-.4,zlow=-5.0,zhigh=5.0,seed=1):
     for p in me.polygons:p.use_smooth=True
     return ob
 wall('Primary iceberg',edge=-3.4 if a.scene=='chat' else -4.6,seed=4)
-if a.scene=='call':wall('Far cave wall',side='right',edge=-5.4,ybase=1.6,seed=11)
+if a.scene=='call':
+    wall('Far cave wall',side='right',edge=-6.4,ybase=1.6,seed=11)
+    for k,loc,scale in [(0,(-5.6,1.5,-3.75),(2.4,1.7,1.0)),(1,(6.3,2.0,-3.9),(2.9,2.0,1.2))]:
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4,radius=1,location=loc)
+        rock=bpy.context.object;rock.name='Glacier foot '+str(k);rock.scale=scale
+        for v in rock.data.vertices:
+            v.co*=1+.20*noise.fractal(v.co*3+Vector((k,2,1)),.9,2,3)
+        rock.data.materials.append(ice)
+        for poly in rock.data.polygons:poly.use_smooth=True
 # The visible water is a real deforming mesh above the camera, with a reflective underside.
 m,n,l=mat('Undulating water surface')
 out=n.new('ShaderNodeOutputMaterial');bs=n.new('ShaderNodeBsdfPrincipled')
 socket(bs,'Base Color',(.055,.28,.39,1));socket(bs,'Roughness',.12);socket(bs,'IOR',1.333);socket(bs,'Transmission Weight',.78)
-coord=n.new('ShaderNodeTexCoord').outputs['Object'];fine=tex(n,l,coord,2.5,3)
-bump=n.new('ShaderNodeBump');socket(bump,'Strength',.36);socket(bump,'Distance',.17);l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal']);l.new(bs.outputs[0],out.inputs['Surface'])
+coord=n.new('ShaderNodeTexCoord').outputs['Object'];fine=tex(n,l,coord,1.35,3)
+bump=n.new('ShaderNodeBump');socket(bump,'Strength',.36);socket(bump,'Distance',.13);l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
+# Art-directed caustic approximation on the actual wave geometry. Broad, warped
+# cellular boundaries produce highlights rather than a flat screen-space wire grid.
+warp=n.new('ShaderNodeTexNoise');warp.noise_dimensions='4D';socket(warp,'Scale',.72);socket(warp,'Detail',2);l.new(coord,warp.inputs['Vector'])
+shift=n.new('ShaderNodeVectorMath');shift.operation='SCALE';shift.inputs['Scale'].default_value=1.65;l.new(warp.outputs['Color'],shift.inputs[0])
+add=n.new('ShaderNodeVectorMath');add.operation='ADD';l.new(coord,add.inputs[0]);l.new(shift.outputs[0],add.inputs[1])
+ca=n.new('ShaderNodeTexVoronoi');ca.feature='DISTANCE_TO_EDGE';socket(ca,'Scale',1.18);l.new(add.outputs[0],ca.inputs['Vector'])
+high=ramp(n,l,ca.outputs['Distance'],[(0,(.65,1.1,1.4,1)),(.026,(.20,.52,.73,1)),(.085,(.025,.11,.19,1)),(.18,(.006,.035,.065,1))])
+l.new(high,bs.inputs['Emission Color']);socket(bs,'Emission Strength',1.25)
+l.new(bs.outputs[0],out.inputs['Surface'])
 nx,ny=104,84
-vertices=[(-24+48*i/nx,-7+65*j/ny,3.25) for j in range(ny+1) for i in range(nx+1)]
+vertices=[(-24+48*i/nx,-14+72*j/ny,3.25) for j in range(ny+1) for i in range(nx+1)]
 faces=[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)]
 me=bpy.data.meshes.new('Water mesh');me.from_pydata(vertices,[],faces);me.update()
 water=bpy.data.objects.new('Water surface',me);s.collection.objects.link(water);water.data.materials.append(m)
@@ -127,7 +146,7 @@ bpy.ops.mesh.primitive_plane_add(size=100,location=(0,20,3.9));bpy.context.objec
 # Physically scattered beams in an actual participating medium.
 m,n,l=mat('Ocean volume')
 out=n.new('ShaderNodeOutputMaterial');vol=n.new('ShaderNodeVolumePrincipled')
-socket(vol,'Color',(.20,.47,.62,1));socket(vol,'Density',.014);socket(vol,'Anisotropy',.35)
+socket(vol,'Color',(.20,.47,.62,1));socket(vol,'Density',.019);socket(vol,'Anisotropy',.48)
 l.new(vol.outputs['Volume'],out.inputs['Volume'])
 bpy.ops.mesh.primitive_cube_add(size=2,location=(0,15,-1));ob=bpy.context.object;ob.name='Water volume';ob.scale=(28,36,4.15);ob.data.materials.append(m)
 def light(name,kind,loc,target,energy,color,size=4):
@@ -139,26 +158,29 @@ light('Ice rim','AREA',(0,-1,3.8),(-4,.5,0),850,(.56,.87,1),5)
 light('Deep fill','AREA',(-.1,-5,1),(-3.8,1,0),460,(.35,.64,.87),7)
 beams=[]
 for i in range(4):
-    x=.5+i*1.65;y=-3.0+i*.55
-    o=light('Refracted sun '+str(i),'SPOT',(x,y,3.10),(x-1.6,y+2.0,-4),520+100*i,(.61,.88,1),.36+i*.045)
+    x=.1+i*1.05;y=-.4+i*.42
+    o=light('Refracted sun '+str(i),'SPOT',(x,y,3.10),(x-1.8,y+3.4,-4),820+180*i,(.58,.86,1),.24+i*.034)
+    o.data.spot_blend=.95;o.data.shadow_soft_size=.45
     if hasattr(o,'visible_camera'):o.visible_camera=False
-    beams.append((o,520+100*i))
-bpy.ops.object.camera_add(location=(0,-11,0.05));cam=bpy.context.object;cam.name='Locked interface camera';cam.data.lens=34;aim(cam,(0,2,.65));s.camera=cam
+    beams.append((o,820+180*i))
+bpy.ops.object.camera_add(location=(0,-11,0.05));cam=bpy.context.object;cam.name='Locked interface camera';cam.data.lens=34;aim(cam,(0,2,.94));s.camera=cam
 # Soft distant water backdrop, with a real spatial falloff of illumination.
 m,n,l=mat('Distant water')
 out=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');coord=n.new('ShaderNodeTexCoord').outputs['Generated']
 sep=n.new('ShaderNodeSeparateXYZ');l.new(coord,sep.inputs[0])
-col=ramp(n,l,sep.outputs['Z'],[(0,(.002,.015,.025,1)),(.4,(.003,.045,.07,1)),(.8,(.014,.13,.19,1)),(1,(.04,.23,.32,1))])
+col=ramp(n,l,sep.outputs['Z'],[(0,(.002,.015,.025,1)),(.4,(.002,.027,.048,1)),(.8,(.018,.15,.24,1)),(1,(.085,.37,.48,1))])
 l.new(col,e.inputs['Color']);socket(e,'Strength',1.15);l.new(e.outputs[0],out.inputs['Surface'])
 bpy.ops.mesh.primitive_cube_add(size=2,location=(0,42,0));back=bpy.context.object;back.scale=(35,.05,14);back.data.materials.append(m)
 # Periodic waves, no camera motion: interface remains stable, loop has no seam.
 def animate(phase):
+    # W and coordinate shifts are periodic, so the seam matches exactly.
+    warp.inputs['W'].default_value=.35*cos(phase)
     for v,(x,y,z) in zip(water.data.vertices,vertices):
       v.co.z=z+.085*sin(.95*x+.68*y+phase)+.048*sin(2.35*x-.93*y-2*phase)+.022*cos(3.7*x+2.1*y+phase)
     water.data.update()
     for i,(o,power) in enumerate(beams):
       o.data.energy=power*(.91+.09*cos(phase+i*1.6))
-      aim(o,(o.location.x-1.6+.22*sin(phase+i),o.location.y+1.2+.2*cos(phase+i),-4))
+      aim(o,(o.location.x-1.8+.22*sin(phase+i),o.location.y+3.4+.2*cos(phase+i),-4))
 for i in range(a.frames):
     animate(2*pi*i/max(1,a.frames))
     s.render.filepath=os.path.abspath(os.path.join(a.out,f'{a.scene}-{i:03d}.png'))
