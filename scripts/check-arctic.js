@@ -10,3 +10,5 @@ console.log('Radmin UI and retained feature contracts OK');
 for(const id of ['btn-camera','btn-dock-chat','chat-header-avatar','chat-header-presence'])assert(ids.includes(id),'missing '+id);for(const path of ['glacial.css','glacial-water.svg','glacial-ice.svg','glass-flow.svg','call-layout.js'])assert(fs.existsSync(path));assert(!fs.readFileSync('intro.js','utf8').includes('pointermove'));console.log('Glacial visual contracts OK');
 
 const glacial=fs.readFileSync('glacial.css','utf8');assert(glacial.includes('calc(var(--side)*1.39)'));assert(fs.readFileSync('glacial-ice.svg','utf8').includes('clipPath'));console.log('Reference iceberg and water assets present');
+
+assert(html.includes('living-water.js')&&html.includes('living-water.css'));const motion=fs.readFileSync('living-water.js','utf8');assert(motion.includes('webglcontextlost')&&motion.includes('failIfMajorPerformanceCaveat')&&motion.includes('local-reflect')&&motion.includes('window-hidden'));console.log('Living-water assets and fallback contracts OK');

@@ -30,6 +30,7 @@ jobs:
           node --check dev.js
           node --check radmin-net.js
           node --check call-layout.js
+          node --check living-water.js
           node scripts/test-call-layout.js
           npx electron scripts/test-electron-layout.cjs
           node scripts/check-arctic.js

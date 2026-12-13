@@ -1,0 +1,41 @@
+/* Living water 1.7.3: same composition, optical motion instead of global mouse glow. */
+.living-caustics{position:absolute;inset:-3% -6% auto 22%;width:84%;height:44%;z-index:1;pointer-events:none;opacity:0;mask-image:linear-gradient(#000 0%,#000 15%,#0008 50%,transparent 97%)}
+.live-water-ready .living-caustics{opacity:.93}
+.live-water-ready .glacial-surface{opacity:.21}
+.glacial-surface{animation:surface-float 12s ease-in-out infinite alternate}
+.glacial-floor{animation-duration:21s}
+.glacial-rays{animation:living-rays 13s ease-in-out infinite alternate}
+@keyframes living-rays{0%{transform:rotate(-2deg) scaleX(.96);opacity:.66}50%{opacity:.91}100%{transform:rotate(3deg) scaleX(1.035);opacity:.78}}
+.glacial-dust{animation-duration:31s}
+.ice-inner-light{position:absolute;inset:0;overflow:hidden;pointer-events:none;mask-image:url('glacial-ice.svg');mask-size:100% 100%;mask-repeat:no-repeat;mask-mode:alpha}
+.ice-inner-light:before,.ice-inner-light:after{content:"";position:absolute;inset:-22% -12%;pointer-events:none}
+.ice-inner-light:before{background:radial-gradient(ellipse 20% 26% at 66% 22%,#d6f9ff42,transparent 78%),radial-gradient(ellipse 22% 32% at 73% 68%,#92eaff2e,transparent 80%),linear-gradient(122deg,transparent 29%,#9ddff018 39%,#d4f7fc22 44%,transparent 55%);mix-blend-mode:screen;animation:ice-refraction 11s ease-in-out infinite alternate}
+.ice-inner-light:after{background:url('glacial-water.svg') center/100% 64% no-repeat;opacity:.14;mix-blend-mode:screen;animation:ice-caustic 17s ease-in-out infinite alternate}
+@keyframes ice-refraction{0%{transform:translate(-4%,-9%) rotate(-3deg);opacity:.62}100%{transform:translate(3%,10%) rotate(5deg);opacity:1}}
+@keyframes ice-caustic{0%{transform:translate(0,-7%) scale(1.04);opacity:.09}100%{transform:translate(5%,12%) scale(1.12);opacity:.22}}
+/* Different materials react differently. Reflections remain within the control. */
+.contact-item,.group-contact-item,.radmin-person,.find-direct,.create-direct,.brutal-btn,.call-ctrl-btn,.icon-btn,.send-btn{position:relative;isolation:isolate;overflow:hidden}
+.contact-item,.group-contact-item,.radmin-person{transition:background-color .18s,border-color .18s,box-shadow .2s,transform .2s}
+.contact-item.local-reflect,.group-contact-item.local-reflect{transform:translateX(2px);border-color:#bbeaf58c;box-shadow:inset 0 0 12px #c0f2ff18}
+.contact-item.local-reflect:after,.group-contact-item.local-reflect:after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:1;pointer-events:none;background:radial-gradient(ellipse 65% 110% at var(--local-x,50%) var(--local-y,50%),#e1f9ff28,transparent 84%);transform:none;animation:none;opacity:1}
+.contact-item.local-reflect .avatar-ai,.group-contact-item.local-reflect .avatar-ai{box-shadow:0 0 0 2px #c3edf57a;transition:box-shadow .2s}
+.find-direct.local-reflect:after,.create-direct.local-reflect:after,.brutal-btn.local-reflect:after,.call-ctrl-btn.local-reflect:after,.icon-btn.local-reflect:after,.send-btn.local-reflect:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse 52% 100% at var(--local-x,50%) var(--local-y,50%),#f1ffff38,transparent 90%);transform:none;opacity:1;animation:none}
+.find-direct,.create-direct,.brutal-btn,.call-ctrl-btn,.icon-btn,.send-btn{transition:filter .18s,transform .18s,box-shadow .18s,border-color .18s}
+.find-direct.local-reflect,.create-direct.local-reflect{border-color:#d0f5ff96;box-shadow:inset 0 1px 0 #ecfbff44,0 2px 10px #072c452a}
+.call-ctrl-btn.local-reflect:not(.end-call-btn){transform:translateY(-2px);background-color:#afddeb24}
+.icon-btn.local-reflect svg{transform:scale(1.08);transition:transform .18s}
+#btn-settings.local-reflect svg,#btn-chat-settings.local-reflect svg,#btn-call-settings.local-reflect svg{transform:rotate(25deg) scale(1.05);transition:transform .24s}
+.send-btn.local-reflect svg{transform:translate(2px,-1px);transition:transform .18s}
+.find-direct:active,.create-direct:active,.brutal-btn:active,.call-ctrl-btn:active,.icon-btn:active,.send-btn:active{transform:scale(.97)}
+.input-pill:focus-within{border-color:#e1fbffc7;box-shadow:inset 0 0 16px #97dced25,0 0 0 2px #9cdced22;transition:border-color .2s,box-shadow .2s}
+.message-bubble{transition:border-color .18s,box-shadow .18s}
+.message-bubble:hover{border-color:#c3e8f3a8;box-shadow:inset 0 1px 0 #dbf6fb55,inset 0 -2px 11px #9addf01a}
+#call-video-grid>.video-container.local-reflect:not(.speaking){border-color:#c3f2fba8;box-shadow:inset 0 1px 0 #e5fbff7c,inset 0 0 24px #b0eaff14}
+#call-video-grid>.video-container.local-reflect:before{opacity:.78;transition:opacity .22s}
+.local-water-ring{position:absolute!important;pointer-events:none!important;display:block!important;z-index:4!important;width:12px;height:12px;border:1px solid #e8fbffb0;border-radius:50%;box-shadow:0 0 5px #d0f5ff55;transform:translate(-50%,-50%) scale(.4);animation:local-water-ring .52s ease-out forwards}
+.local-water-ring:after{content:"";position:absolute;inset:2px;border:1px solid #d4f5ff6e;border-radius:50%}
+@keyframes local-water-ring{to{transform:translate(-50%,-50%) scale(10);opacity:0}}
+.effects-off .living-caustics,.effects-off .ice-inner-light,.effects-off .local-water-ring{display:none!important}
+.effects-off .local-reflect:after{display:none!important}.effects-off .contact-item.local-reflect,.effects-off .call-ctrl-btn.local-reflect{transform:none}
+.window-hidden .ice-inner-light:before,.window-hidden .ice-inner-light:after,.ambient-paused .ice-inner-light:before,.ambient-paused .ice-inner-light:after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.living-caustics,.local-water-ring{display:none!important}.ice-inner-light:before,.ice-inner-light:after{animation:none!important}.local-reflect{transform:none!important}}

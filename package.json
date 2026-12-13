@@ -1,6 +1,6 @@
 {
   "name": "bloop",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Bloop - Private Radmin VPN Messenger",
   "main": "main.js",
   "author": "Bloop Developer",

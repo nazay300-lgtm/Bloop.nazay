@@ -4,10 +4,11 @@ const root=path.resolve(__dirname,'..'),fixture=path.join(root,'.bloop-layout-te
 app.commandLine.appendSwitch('disable-gpu');
 async function run(){
  const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const html=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>','<script src="intro.js"></script><script src="call-layout.js"></script></body>');
+ const html=original.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace('</body>','<script src="intro.js"></script><script src="living-water.js"></script><script src="call-layout.js"></script></body>');
  fs.writeFileSync(fixture,html);
  const win=new BrowserWindow({show:false,width:1280,height:800,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
  await win.loadFile(fixture);
+ const motion=await win.webContents.executeJavaScript("(async()=>{document.body.classList.add('effects-off');await new Promise(r=>setTimeout(r,75));const world=document.getElementById('arctic-world');return {canvas:!!world.querySelector('.living-caustics'),ice:!!world.querySelector('.ice-inner-light'),stopped:world.dataset.waterRunning!=='true',hidden:getComputedStyle(world.querySelector('.living-caustics')).display==='none'}})()");assert(motion.canvas&&motion.ice&&motion.stopped&&motion.hidden,'Effects-off lifecycle or assets');
  for(const [width,height] of [[900,540],[1280,720],[1600,900]]){
   win.setContentSize(width,height);
   for(const n of [2,3,4,6])for(const share of [false,true]){
