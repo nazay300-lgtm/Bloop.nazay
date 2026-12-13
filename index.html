@@ -140,6 +140,7 @@
 
   <!-- КОНТЕКСТНЫЕ МЕНЮ -->
   <div id="contact-context-menu" class="context-menu hidden">
+    <button id="flow-pin-contact">Закрепить чат</button>
     <button id="ctx-view-profile">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle; margin-right:6px;"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       Профиль
@@ -179,6 +180,7 @@
         <span class="call-timer" id="call-timer">00:00</span><span id="arctic-call-quality" class="call-quality" aria-live="polite">Подключение…</span>
       </div>
       <div class="call-top-actions">
+        <button class="call-link-btn" id="flow-deafen" title="Отключить входящий звук" aria-label="Отключить входящий звук" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3a1 1 0 0 1 1 1v5H5a1 1 0 0 1-1-1zm16 0h-3a1 1 0 0 0-1 1v5h3a1 1 0 0 0 1-1z"/><path class="flow-audio-slash" d="M3 3l18 18"/></svg></button>
         <button class="call-link-btn" id="btn-call-messages" title="Чат звонка">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
         </button>
@@ -256,6 +258,7 @@
         <svg class="icon-unmuted" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
         <svg class="icon-muted" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="display:none;"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
       </button>
+      <button id="flow-mini-deafen" title="Отключить входящий звук" aria-label="Отключить входящий звук" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H4zm16 0h-3v6h3z"/><path class="flow-audio-slash" d="M3 3l18 18"/></svg></button>
       <button id="mini-btn-expand" title="Открыть полный экран звонка" aria-label="Открыть полный экран звонка">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
       </button>

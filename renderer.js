@@ -1153,12 +1153,12 @@ function openCallScreen() {
   `;
   $('call-video-grid').appendChild(selfTile);
 
-  callSeconds = 0;
+  callSeconds = 0;const started=performance.now();
   $('call-timer').textContent='00:00';$('mini-call-timer').textContent='00:00';
   if($('arctic-call-quality')) $('arctic-call-quality').textContent='Ожидание участников';
   clearInterval(callTimerInterval);
   callTimerInterval = setInterval(() => {
-    callSeconds++;
+    callSeconds=Math.max(0,Math.floor((performance.now()-started)/1000));
     const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
     const s = String(callSeconds % 60).padStart(2, '0');
     const t = `${m}:${s}`;
@@ -1170,7 +1170,7 @@ function openCallScreen() {
 
 let measuringCall=false;
 async function updateCallQuality(){
-  if(devCall||!isInCall||measuringCall)return;measuringCall=true;
+  if(devCall||!isInCall||measuringCall)return;measuringCall=true;const session=callSessionId;
   try{
     const active=[...peers.values()].filter(p=>p.inCall&&p.pc),results=await Promise.all(active.map(async p=>{
       try{const stats=await p.pc.getStats();let rtt=null,loss=null,level=null;
@@ -1185,11 +1185,11 @@ async function updateCallQuality(){
             }
           }
         });
-        const tile=document.querySelector('[data-peer-ip="'+p.ip+'"]');if(tile)tile.classList.toggle('speaking',level!==null&&level>.035);
+        if(session===callSessionId&&isInCall){const tile=document.querySelector('[data-peer-ip="'+p.ip+'"]');if(tile)tile.classList.toggle('speaking',level!==null&&level>.035);}
         return {rtt,loss,connected:p.pc.connectionState==='connected'};
       }catch{return {rtt:null,loss:null,connected:false};}
     }));
-    if(!isInCall)return;
+    if(!isInCall||session!==callSessionId)return;
     const el=$('arctic-call-quality');if(!el)return;
     const connected=results.filter(x=>x.connected),rtts=connected.map(x=>x.rtt).filter(x=>x!==null),losses=connected.map(x=>x.loss).filter(x=>x!==null);
     el.textContent=connected.length ? (connected.length+1)+' на связи'+(rtts.length?' · '+Math.max(...rtts)+' мс':'')+(losses.length?' · потери '+Math.max(...losses).toFixed(1)+'%':'') : 'Ожидание участников';
@@ -1419,7 +1419,7 @@ function renderParticipantMuteList() {
 function minimizeCall() {
   if(!isInCall)return;
   $('call-settings-panel').classList.add('hidden');$('call-chat-panel').classList.add('hidden');
-  BloopScenes.show('mini');
+  BloopScenes.show('mini');requestAnimationFrame(Polish.clampMini);
   $('mini-call-title').textContent = callTitle || 'Звонок';
   $('mini-call-timer').textContent = $('call-timer').textContent || '00:00';
   setMuteUI(isMuted);
@@ -1450,6 +1450,8 @@ function setupMiniCallDrag() {
     mini.style.top = Math.max(0, Math.min(window.innerHeight - h, e.clientY - offset.y)) + 'px';
   });
   document.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('blur',()=>{dragging=false});
+  window.addEventListener('resize',Polish.clampMini);
 }
 
 function isCallChatOpen() {
@@ -1464,7 +1466,7 @@ function toggleCallChat() {
   else {
     $('call-settings-panel').classList.add('hidden');panel.classList.remove('hidden');
     renderCallChatMessages();
-    setTimeout(() => $('call-chat-input').focus(), 50);
+    setTimeout(() => {if(isInCall&&isCallChatOpen()&&BloopScenes.current==='call')$('call-chat-input').focus()}, 50);
   }
 }
 
@@ -1768,11 +1770,7 @@ function replyAI(contact) {
 function showToast(message) {
   const c = $('toast-container');
   if (!c) return;
-  const t = document.createElement('div');
-  t.className = 'toast';
-  t.textContent = message;
-  c.appendChild(t);
-  setTimeout(() => t.remove(), 3000);
+  Polish.toast(c,String(message));
 }
 
 function hardReset() {
@@ -1859,6 +1857,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'2.0.5',version:'2.0.5',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.5',date:'Мелочи, которые важны',summary:'Закрепление чатов, разделители дат, быстрые действия, звук под рукой и надёжнее мини-звонок.',changes:['Закреплённые контакты и группы сохраняются в профиле.','Даты в переписке и компактное меню сообщения по наведению.','Входящий звук переключается из полного и мини-звонка.','Уведомления не дублируются, таймер звонка устойчив к задержкам и мини-плашка не уходит за окно.']},
  {id:'2.0.4',version:'2.0.4',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.4',date:'Полировка Flow',summary:'Черновики после перезапуска и более аккуратная обработка передачи файлов.',changes:['Черновики сохраняются при повторном запуске, полный сброс не восстанавливает удалённые данные.','Перед отправкой файла проверяются активные соединения, зависшие входящие передачи удаляются.','Тестируется загрузка сохранённого черновика.']},
  {id:'2.0.3',version:'2.0.3',label:'Релиз',tag:'FLOW',title:'Bloop 2.0.3',date:'Удобство и движение',summary:'Frost Classic без редизайна: аккуратные микровзаимодействия, новые функции чата и управления звуком.',changes:['Черновики, непрочитанные, поиск по чату и кнопка возврата к последним сообщениям.','Копирование текста, быстрые клавиши, индивидуальная громкость и отключение входящего звука.','Анимации новых сообщений и панелей, понятные состояния элементов.','Защита от неполных файлов, сохранение времени при редактировании и исправление повторного бинда.']},
  {id:'2.0.2',version:'2.0.2',label:'Релиз',tag:'CLASSIC',title:'Bloop 2.0.2',date:'Возвращение Frost',summary:'Интерфейс и механики из 1.7.4, новые мягкие отражения воды без сетки.',changes:['Восстановлен исходный срез Frost перед обновлением Depth.','Сетчатая текстура и клеточный WebGL-шейдер заменены мягкими раздельными водными бликами.','Сохранены айсберг, ледяные переходы, Radmin, DEV и обновления.','Улучшены локальные эффекты без глобального свечения курсора.']}, 
@@ -2431,7 +2430,7 @@ function deleteMessage(msg, contact, forAll) {
   contact.history.splice(idx, 1);
   saveStateToStorage();
   const el = document.querySelector(`[data-msg-id="${msg.id}"]`);
-  if (el) el.closest('.message-row').remove();
+  if (el) el.closest('.message-row').remove();Polish.rebuildDays();Polish.refreshSearch();
 
   if (forAll) {
     const payload = { type: 'message_delete', msgId: msg.id, from: appState.user.friendCode, groupId: contact.type === 'group' ? contact.id : null };
@@ -2502,9 +2501,9 @@ function setupContextMenuHandlers() {
 function showContactContextMenu(contact, x, y) {
   const menu = $('contact-context-menu');
   contextMenuTarget = contact;
-  menu.style.left = Math.min(x, window.innerWidth - 220) + 'px';
-  menu.style.top = Math.min(y, window.innerHeight - 160) + 'px';
-  menu.classList.remove('hidden');
+  $('flow-pin-contact').textContent=contact.flowPinned?'Открепить чат':'Закрепить чат';
+  for(const id of ['ctx-view-profile','ctx-reconnect','ctx-remove-friend'])$(id).hidden=contact.type!=='peer';
+  menu.classList.remove('hidden');menu.style.left=Math.max(5,Math.min(x,window.innerWidth-menu.offsetWidth-5))+'px';menu.style.top=Math.max(5,Math.min(y,window.innerHeight-menu.offsetHeight-5))+'px';
 }
 function showMessageContextMenu(msg, contact, x, y) {
   const menu = $('message-context-menu');
@@ -2571,7 +2570,7 @@ function appendMessageToDOM(msg, contact) {
   if(!isMe&&msg.fromName){const author=document.createElement('small');author.className='message-author';author.textContent=msg.fromName;bubble.prepend(author)}
   if(isMe&&msg.delivery){const meta=document.createElement('small');meta.className='message-delivery';meta.id='delivery-'+msg.id;meta.textContent=deliveryLabel(msg);bubble.append(meta)}
   if(Number.isFinite(msg.createdAt)){const when=document.createElement('time');when.className='message-time';when.textContent=new Date(msg.createdAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});bubble.append(when)}
-  row.appendChild(bubble);
+  row.appendChild(bubble);Polish.decorateMessage(row,bubble,msg,contact);
   if(!Polish.replaying)row.classList.add('polish-new-message');
   chat.appendChild(row);
   if(!Polish.replaying){if(near||isMe)Polish.jump(true);else Polish.newBelow();Polish.refreshSearch();}
@@ -2682,7 +2681,7 @@ function renderContacts() {
   if (!list) return;
   list.innerHTML = '';
   const q=String($('contact-filter')?.value||'').trim().toLowerCase();
-  const filtered=appState.contacts.filter(c=>c.type==='peer'&&!c.hiddenFromList&&(!q||String(c.name).toLowerCase().includes(q.replace(/^@/,'')))).sort((a,b)=>Number(contactStatus(b).state==='connected')-Number(contactStatus(a).state==='connected'));
+  const filtered=appState.contacts.filter(c=>c.type==='peer'&&!c.hiddenFromList&&(!q||String(c.name).toLowerCase().includes(q.replace(/^@/,'')))).sort((a,b)=>Polish.comparePinned(a,b)||Number(contactStatus(b).state==='connected')-Number(contactStatus(a).state==='connected'));
   if (filtered.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
@@ -2716,7 +2715,7 @@ function renderGroups() {
   if (!list) return;
   list.innerHTML = '';
   const q=String($('contact-filter')?.value||'').trim().toLowerCase();
-  const groups=appState.contacts.filter(c=>c.type==='group'&&(!q||String(c.name).toLowerCase().includes(q)));
+  const groups=appState.contacts.filter(c=>c.type==='group'&&(!q||String(c.name).toLowerCase().includes(q))).sort(Polish.comparePinned);
   if (groups.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
@@ -2728,6 +2727,7 @@ function renderGroups() {
     const el = document.createElement('div');
     el.className = `contact-item ${g.id === appState.activeContactId ? 'active' : ''}`;
     el.onclick = () => switchChat(g.id);
+    el.oncontextmenu=e=>{e.preventDefault();showContactContextMenu(g,e.clientX,e.clientY)};
     const img = document.createElement('img');
     img.src = defaultAvatar;
     img.className = 'avatar-ai';

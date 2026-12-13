@@ -18,3 +18,5 @@ assert(html.includes('frost-scenes.js')&&html.includes('frost-scenes.css'));asse
 assert(!html.includes('north.css')&&!html.includes('abyss.css')&&!html.includes('depth.css'));assert(fs.readFileSync('glacial-water.svg','utf8').includes('id="streaks"'));console.log('Frost Classic composition and non-cellular water retained');
 
 assert(html.includes('polish.js')&&html.includes('polish.css'));for(const id of ['polish-search','polish-query','polish-jump','polish-copy-message','polish-deafen'])assert(ids.includes(id));
+
+for(const id of ['flow-pin-contact','flow-deafen','flow-mini-deafen'])assert(ids.includes(id));

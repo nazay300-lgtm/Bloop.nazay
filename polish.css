@@ -14,3 +14,19 @@
 .contact-item:focus-visible,.polish-search-bar button:focus-visible,.polish-jump:focus-visible{outline:2px solid #cff4fc;outline-offset:2px}
 .effects-off .polish-new-message,.effects-off .polish-search-bar,.effects-off .polish-jump,.effects-off .call-settings-panel,.effects-off .call-chat-panel,.effects-off .context-menu,.effects-off .modal-overlay.active>.modal-content{animation:none!important}
 @media(prefers-reduced-motion:reduce){.polish-new-message,.polish-search-bar,.polish-jump,.call-settings-panel,.call-chat-panel,.context-menu,.modal-overlay.active>.modal-content{animation:none!important}}
+
+/* Small Flow 2.0.5 additions. All ornaments stay inside the original UI. */
+#contact-context-menu button[hidden]{display:none!important}
+.flow-pin{display:inline-flex;vertical-align:middle;margin-left:5px;color:#c0ebf2;opacity:.82}
+.flow-day{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:12px;font-size:11px;color:#b7d5df;line-height:1.4;flex:none;padding:2px 0}
+.flow-day:before,.flow-day:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#a2d2e144)}
+.flow-day:after{transform:scaleX(-1)}
+.message-row{position:relative}.flow-message-menu{flex:none;align-self:center;order:2;width:25px;height:25px;border:1px solid #add8e350;border-radius:8px;background:#15485e;color:#c7e9f1;font-size:16px;line-height:1;opacity:0;cursor:pointer;transition:opacity .14s,background .14s}
+.user-row .flow-message-menu{order:-1}.message-row:hover .flow-message-menu,.flow-message-menu:focus-visible{opacity:1}.flow-message-menu:hover{background:#306b81}.flow-message-menu:focus-visible{outline:2px solid #bcebf1;outline-offset:1px}
+.flow-audio-slash{display:none}[aria-pressed=true] .flow-audio-slash{display:block}#flow-deafen[aria-pressed=true],#flow-mini-deafen[aria-pressed=true]{color:#ffcfce;background:#a346524a;border-color:#edb0af80}
+.flow-toast{animation:flow-toast-in .20s ease-out both}.flow-toast-out{animation:flow-toast-out .17s ease-in both}
+@keyframes flow-toast-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes flow-toast-out{to{opacity:0;transform:translateY(-5px)}}
+.effects-off .flow-toast,.effects-off .flow-toast-out{animation:none!important}
+.effects-off .flow-message-menu{transition:none}
+@media(prefers-reduced-motion:reduce){.flow-toast,.flow-toast-out{animation:none!important}.flow-message-menu{transition:none}}
