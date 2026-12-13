@@ -14,3 +14,5 @@ const glacial=fs.readFileSync('glacial.css','utf8');assert(glacial.includes('cal
 assert(html.includes('living-water.js')&&html.includes('living-water.css'));const motion=fs.readFileSync('living-water.js','utf8');assert(motion.includes('webglcontextlost')&&motion.includes('failIfMajorPerformanceCaveat')&&motion.includes('local-reflect')&&motion.includes('window-hidden'));console.log('Living-water assets and fallback contracts OK');
 
 assert(html.includes('frost-scenes.js')&&html.includes('frost-scenes.css'));assert(js.includes("BloopScenes.show('call')")&&js.includes("BloopScenes.show('mini')"));assert(fs.existsSync('frost-crystals.svg'));assert(fs.readFileSync('frost-scenes.css','utf8').includes('#main-scene.scene-excluded{display:none!important}'));console.log('Exclusive scene and frost transition contracts OK');
+
+assert(html.includes('depth.js')&&html.includes('depth.css'));for(const id of ['depth-pin','depth-search','depth-query','depth-motion','depth-mood','depth-deafen','depth-share-quality','depth-latest'])assert(ids.includes(id),'missing '+id);console.log('Depth controls present');

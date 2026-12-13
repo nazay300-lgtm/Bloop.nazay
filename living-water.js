@@ -60,7 +60,8 @@
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;world.dataset.waterRunning='false'}
  function tick(now){
   raf=0;if(blocked()||!initialized)return stop();
-  if(!last||now-last>=45){const dt=last?Math.min(.1,(now-last)/1000):.045;t=(t+dt)%600;last=now;
+  const pace=document.body.dataset.depthMotion==='eco'?100:document.body.dataset.depthMotion==='rich'?32:50;
+  if(!last||now-last>=pace){const dt=last?Math.min(.1,(now-last)/1000):.045;t=(t+dt)%600;last=now;
    gl.uniform2f(res,canvas.width,canvas.height);gl.uniform1f(clock,t);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frames++;if(frames===1)world.dataset.waterRendered='true';
   }raf=requestAnimationFrame(tick)
  }

@@ -21,7 +21,7 @@ function startDevCall(){
  renderDevSpeaker();renderDevMuteList();$('dev-mic-level').textContent='Микрофон не запущен';
 }
 function renderDevSpeaker(){if(!devCall)return;document.querySelectorAll('.dev-participant').forEach(el=>el.classList.toggle('speaking',Number(el.dataset.devIndex)===devCall.speaker&&!devCall.mutes.has(Number(el.dataset.devIndex))))}
-function renderDevMuteList(){const list=$('participant-mute-list');list.textContent='';if(!devCall)return;devCall.names.forEach((name,i)=>{const row=document.createElement('label');row.className='participant-mute-row';const cb=document.createElement('input');cb.type='checkbox';cb.checked=devCall.mutes.has(i);cb.onchange=()=>{if(!devCall)return;if(cb.checked)devCall.mutes.add(i);else devCall.mutes.delete(i);renderDevSpeaker()};row.append(document.createTextNode(name),cb);list.append(row)})}
+function renderDevMuteList(){const list=$('participant-mute-list');list.textContent='';if(!devCall)return;devCall.names.forEach((name,i)=>{const row=document.createElement('label');row.className='participant-mute-row';const cb=document.createElement('input');cb.type='checkbox';cb.checked=devCall.mutes.has(i);cb.onchange=()=>{if(!devCall)return;if(cb.checked)devCall.mutes.add(i);else devCall.mutes.delete(i);renderDevSpeaker()};row.append(document.createTextNode(name),cb);Depth.addVolume(row,'dev-'+i,()=>{});list.append(row)})}
 function stopDevMic(state){clearInterval(state.micTimer);state.micTimer=null;state.micStream?.getTracks().forEach(t=>t.stop());state.micStream=null;state.ctx?.close().catch(()=>{});state.ctx=null;if(devCall===state){localStream=null;$('dev-mic-level').textContent='Микрофон не запущен';$('dev-mic-test').textContent='Микрофон'}}
 async function toggleDevMic(){
  const state=devCall;if(!state)return;if(state.micStream){stopDevMic(state);return}if(state.micPending)return;state.micPending=true;
@@ -44,6 +44,6 @@ function toggleDevShare(){
 function stopDevCall(){
  const state=devCall;if(!state)return;stopDevMic(state);if(screenStream){screenStream.getTracks().forEach(t=>t.stop());screenStream=null}
  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
- clearInterval(callTimerInterval);isInCall=false;isMuted=false;devCall=null;callChatMessages=[];localStream=null;callSettings.masterVolume=state.savedVolume;
+ clearInterval(callTimerInterval);isInCall=false;isMuted=false;devCall=null;callChatMessages=[];localStream=null;callSettings.masterVolume=state.savedVolume;Depth.resetCall();
  BloopScenes.show('main');$('call-screen').classList.remove('dev-preview');$('dev-call-bar').classList.add('hidden');$('call-settings-panel').classList.add('hidden');$('call-chat-panel').classList.add('hidden');$('call-video-grid').textContent='';$('btn-share-screen').style.display='flex';$('btn-stop-share').style.display='none';setMuteUI(false);$('btn-camera').classList.remove('active');$('btn-camera').querySelector('span').textContent='Камера';$('btn-camera').title='Включить камеру';
 }
