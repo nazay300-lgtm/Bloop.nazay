@@ -888,7 +888,7 @@ async function handleChannelMessage(peer, data) {
     return;
   }
 
-  if (data.type === 'call_rejected') { showToast('Звонок отклонён'); removeParticipantFromCall(peer); return; }
+  if(data.type==='call_rejected'){if(peer.inCall){showToast('Звонок отклонён');removeParticipantFromCall(peer)}return}
   if(data.type==='call_ended'){
     if(incomingOfferData?.peer===peer){incomingOfferData=null;peer.pendingOffer=null;closeModal('incoming-call-modal');}
     if(peer.inCall)removeParticipantFromCall(peer);return;
@@ -1264,6 +1264,7 @@ function declineCall() {
 }
 
 function endCall(silent = false) {
+  if(devCall){stopDevCall();return}
   clearTimeout(ringTimer);
   for(const p of peers.values()){if(p.awaitingAnswer&&p.pc?.signalingState==='have-local-offer')p.pc.setLocalDescription({type:'rollback'}).catch(()=>{});p.awaitingAnswer=false;}
   if (!silent) {
@@ -1350,7 +1351,7 @@ function openCallScreen() {
 
 let measuringCall=false;
 async function updateCallQuality(){
-  if(!isInCall||measuringCall)return;measuringCall=true;
+  if(devCall||!isInCall||measuringCall)return;measuringCall=true;
   try{
     const active=[...peers.values()].filter(p=>p.inCall&&p.pc),results=await Promise.all(active.map(async p=>{
       try{const stats=await p.pc.getStats();let rtt=null,loss=null,level=null;
@@ -1402,6 +1403,7 @@ function fillTileWithAvatar(tile, peer) {
 }
 
 function renderCallParticipants() {
+  if(devCall)return;
   const grid = $('call-video-grid');
   if (!grid) return;
 
@@ -1475,7 +1477,7 @@ function renderCallParticipants() {
 }
 
 function removeParticipantFromCall(peer) {
-  peer.inCall = false;
+  peer.inCall = false;if(devCall)return;
   const tile = document.querySelector(`[data-peer-ip="${peer.ip}"]`);
   if (tile) tile.remove();
   if (groupCall) renderCallParticipants();
@@ -1547,7 +1549,7 @@ function toggleMute() {
   if (!isInCall) return;
   isMuted = !isMuted;
   if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
-  setMuteUI(isMuted);
+  setMuteUI(isMuted);$('self-tile')?.classList.toggle('self-muted',isMuted);
 }
 
 function openCallSettings() {
@@ -1559,6 +1561,7 @@ function openCallSettings() {
 function closeCallSettings() { $('call-settings-panel').classList.add('hidden'); }
 
 function renderParticipantMuteList() {
+  if(devCall){renderDevMuteList();return}
   const list = $('participant-mute-list');
   if (!list) return;
   list.innerHTML = '';
@@ -1675,7 +1678,7 @@ function sendCallChatMessage() {
   callChatMessages.push(msg);
 
   const payload = { type: 'call_chat_message', id: msg.id, text, fromCode: msg.fromCode, fromName: msg.fromName, timestamp: msg.timestamp };
-  peers.forEach(p => { if (p.inCall && p.dataChannel?.readyState === 'open') sendOverChannel(p, payload); });
+  if(!devCall)peers.forEach(p => { if (p.inCall && p.dataChannel?.readyState === 'open') sendOverChannel(p, payload); });
 
   input.value = '';
   renderCallChatMessages();
@@ -2025,6 +2028,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+  {id:'1.4.0',version:'1.4.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.4.0',date:'Доступность и DEV',summary:'Работа в трее, запросы перезвонить, адрес профиля и локальный тест звонка.',changes:['При закрытии окна Bloop может оставаться на связи; автозапуск включается отдельно.','Интернет-маршрут предпочтителен; LAN остаётся резервом.','Запросы перезвонить хранятся локально до встречи двух клиентов в сети.','DEV-предпросмотр звонка и выбор экрана или окна.','Упрощён профиль, улучшена водная сцена.']},
   {id:'1.3.0',version:'1.3.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.3.0',date:'Связь без ручного IP',summary:'Экспериментальный интернет-поиск по коду и обновлённая арктическая сцена.',changes:['Поиск по полному коду через бесплатный PeerServer; LAN остаётся резервным вариантом.','Автоматическое подключение к сохранённым друзьям и фильтр контактов.','Локальная очередь текстовых сообщений, отметки отправки и доставки.','Улучшены световые эффекты и добавлен режим снижения нагрузки.']},
   {id:'1.2.0',version:'1.2.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.2.0',date:'Интерфейс и связь',summary:'Быстрый запуск без заставки, новая повседневная компоновка и улучшения общения.',changes:['Мгновенный вход и локальное редактирование аватарок.','Группы передаются друзьям при соединении.','Статусы контактов и реальные показатели WebRTC в звонке.','Демонстрация экрана больше не перекрывает весь интерфейс автоматически.']},
   { id: '1.1.0', version: '1.1.0', label: 'Релиз', tag: 'ARCTIC', title: 'Bloop 1.1.0 Arctic', date: 'Новый визуальный слой', summary: 'Новая арктическая сцена и интерфейс; существующие профили и сетевой движок сохранены.', changes: ['Погружение с поверхности воды и новая ледяная стена.', 'Переработаны профиль, контакты, группы, чат, звонки и настройки.', 'Поиск по имени и коду друга в доступной сети.', 'Анимации с учётом системного режима уменьшенного движения.'] },
@@ -2186,6 +2190,7 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
+  setupDevUI();
   const find=()=>{renderNearbyUsers();$('find-my-code').textContent=publicAddress(appState.user);openModal('find-user-modal');setTimeout(()=>$('internet-friend-code')?.focus(),80)};
   const copy=()=>{window.api?.writeClipboard(publicAddress(appState.user));showToast('Адрес профиля скопирован')};
   $('share-my-code').onclick=copy;$('find-copy-code').onclick=copy;$('internet-add').onclick=addByInternetCode;$('internet-friend-code').onkeydown=e=>{if(e.key==='Enter'&&!$('internet-add').disabled)addByInternetCode()};

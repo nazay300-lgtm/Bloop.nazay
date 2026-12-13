@@ -28,6 +28,7 @@ jobs:
           node --check renderer.js
           node --check intro.js
           node --check internet.js
+          node --check dev.js
           node scripts/check-arctic.js
           node scripts/test-internet.js
       - name: Build Windows installer

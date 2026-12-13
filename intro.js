@@ -5,7 +5,7 @@
   const world = document.createElement('div');
   world.id = 'arctic-world';
   world.setAttribute('aria-hidden','true');
-  world.innerHTML = '<div class="ocean-light"></div><div class="ocean-rays"></div><div class="ocean-caustic"></div><div class="ocean-drift"></div><div class="ocean-edge"></div>';
+  world.innerHTML = '<div class="ocean-light"></div><div class="ocean-rays"></div><div class="ocean-caustic"></div><div class="ocean-swell"></div><div class="ocean-surface"></div><div class="ocean-drift"></div><div class="ocean-edge"></div>';
   document.body.prepend(world);
   document.body.classList.add('arctic-arrived');
   let frame=0,x=0,y=0;
