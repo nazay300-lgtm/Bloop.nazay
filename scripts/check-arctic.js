@@ -16,3 +16,5 @@ assert(html.includes('living-water.js')&&html.includes('living-water.css'));cons
 assert(html.includes('frost-scenes.js')&&html.includes('frost-scenes.css'));assert(js.includes("BloopScenes.show('call')")&&js.includes("BloopScenes.show('mini')"));assert(fs.existsSync('frost-crystals.svg'));assert(fs.readFileSync('frost-scenes.css','utf8').includes('#main-scene.scene-excluded{display:none!important}'));console.log('Exclusive scene and frost transition contracts OK');
 
 assert(!html.includes('north.css')&&!html.includes('abyss.css')&&!html.includes('depth.css'));assert(fs.readFileSync('glacial-water.svg','utf8').includes('id="streaks"'));console.log('Frost Classic composition and non-cellular water retained');
+
+assert(html.includes('polish.js')&&html.includes('polish.css'));for(const id of ['polish-search','polish-query','polish-jump','polish-copy-message','polish-deafen'])assert(ids.includes(id));

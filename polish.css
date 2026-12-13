@@ -1,0 +1,16 @@
+/* Flow: additive UI states, original Frost palette, size and artwork retained. */
+.polish-search-bar{flex:none;display:flex;gap:6px;align-items:center;padding:7px 9px;margin:8px 0 0;border:1px solid #b1dce65e;border-radius:10px;background:#0c354be8;animation:polish-panel .18s ease-out}
+.polish-search-bar input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#e9f7fb;padding:5px;font:inherit;font-size:13px}
+.polish-search-bar button{color:#c4e6f0;background:#a8dbec1c;border:1px solid #a8dbec39;border-radius:7px;width:29px;height:29px;cursor:pointer}.polish-search-bar button:disabled{opacity:.35;cursor:default}
+#polish-match-count{font-size:11px;color:#b6d6e4;white-space:nowrap}.polish-match{border-color:#84c8df!important}.polish-current-match{outline:2px solid #d1f6fd;outline-offset:2px}
+.floating-input-area{position:relative}.polish-jump{position:absolute;right:0;bottom:calc(100% + 8px);z-index:5;background:#164b62f5;color:#e2f5fa;border:1px solid #a5d6e57a;border-radius:20px;padding:8px 13px;cursor:pointer;box-shadow:0 3px 12px #001b2c66;animation:polish-panel .18s ease-out;font-size:12px}
+.polish-unread{flex:none;min-width:20px;padding:3px 5px;border-radius:10px;text-align:center;background:#c0e9f3;color:#123c50;font-size:11px;font-weight:700;box-shadow:0 0 7px #a0d8ed3a}.tab-btn[data-unread]:not([data-unread=""]):after{content:attr(data-unread);margin-left:5px;padding:2px 4px;border-radius:7px;background:#b3e1ef;color:#123b50;font-size:10px}.contact-copy{min-width:0}.contact-copy small.polish-draft{color:#aedff0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#btn-send:disabled{opacity:.4;cursor:default;transform:none}.polish-volume{display:flex;align-items:center;gap:8px;padding:0 2px 9px 4px}.polish-volume input{flex:1;min-width:0;accent-color:#a0d8e6}.polish-volume span{width:37px;text-align:right;font-size:11px;color:#c1dce7}.polish-deafen{display:flex;align-items:center;gap:7px;margin:8px 0 12px;font-size:12px;color:#d5eaf2}.polish-deafen input{accent-color:#a0d8e6}
+#message-context-menu button[hidden]{display:none!important}
+@keyframes polish-panel{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes polish-message{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.message-row{animation:none}.message-row.polish-new-message{animation:polish-message .21s ease-out both}
+.call-settings-panel:not(.hidden),.call-chat-panel:not(.hidden),.context-menu:not(.hidden),.modal-overlay.active>.modal-content{animation:polish-panel .19s ease-out both}
+.contact-item:focus-visible,.polish-search-bar button:focus-visible,.polish-jump:focus-visible{outline:2px solid #cff4fc;outline-offset:2px}
+.effects-off .polish-new-message,.effects-off .polish-search-bar,.effects-off .polish-jump,.effects-off .call-settings-panel,.effects-off .call-chat-panel,.effects-off .context-menu,.effects-off .modal-overlay.active>.modal-content{animation:none!important}
+@media(prefers-reduced-motion:reduce){.polish-new-message,.polish-search-bar,.polish-jump,.call-settings-panel,.call-chat-panel,.context-menu,.modal-overlay.active>.modal-content{animation:none!important}}
