@@ -51,10 +51,10 @@
 
         <div class="glacier-sidebar">
           <div class="sidebar-header"><img class="sidebar-brand-icon" src="logo.png" alt=""><span class="logo-text">Bloop</span></div>
-          <button class="find-direct" id="arctic-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Найти друга</button>
-          <div class="network-mini"><i id="internet-dot"></i><span id="internet-label">Не подключён</span><button id="share-my-code" title="Скопировать адрес профиля">Мой адрес</button></div><div class="contacts-wrapper">
+          <button class="find-direct" id="arctic-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Участники сети</button>
+          <div class="network-mini radmin-mini"><i id="internet-dot"></i><span id="internet-label">Проверка Radmin…</span><button id="radmin-refresh" title="Обновить состояние сети" aria-label="Обновить состояние сети">↻</button></div><div class="contacts-wrapper">
             <div class="sidebar-tabs">
-              <button class="tab-btn active" id="tab-contacts">КОНТАКТЫ</button>
+              <button class="tab-btn active" id="tab-contacts">ЛЮДИ</button>
               <button class="tab-btn" id="tab-groups">ГРУППЫ</button>
               <button class="sidebar-add-btn" id="btn-create-group-inline" title="Создать группу" aria-label="Создать группу">+</button>
             </div>
@@ -78,7 +78,7 @@
         </div>
 
         <div class="chat-container" id="arctic-chat">
-          <div class="ocean-empty" id="arctic-empty"><div class="empty-art" aria-hidden="true"></div><div class="empty-copy"><h1>На связи.</h1><p>Найди друзей или собери свою группу.</p><div class="empty-actions"><button class="brutal-btn" id="arctic-empty-find">Найти друга</button><button class="brutal-btn cancel" id="arctic-empty-group">Создать группу</button></div></div></div>
+          <div class="ocean-empty" id="arctic-empty"><div class="empty-art" aria-hidden="true"></div><div class="empty-copy"><h1>На связи.</h1><p id="radmin-empty-note">Подключись к общей закрытой сети Radmin VPN.</p><div class="empty-actions"><button class="brutal-btn" id="arctic-empty-find">Участники сети</button><button class="brutal-btn cancel" id="arctic-empty-group">Создать группу</button></div></div></div>
           <div class="chat-header-cloud">
             <div class="header-content">
               <div class="conversation-title"><span id="chat-with-name">Выберите контакт</span><small id="arctic-chat-status"></small></div>
@@ -143,7 +143,7 @@
     </button>
     <button id="ctx-remove-friend" class="danger">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle; margin-right:6px;"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-      Удалить из друзей
+      Скрыть из списка
     </button>
   </div>
 
@@ -177,7 +177,7 @@
         <button class="call-link-btn" id="btn-call-minimize" title="Свернуть">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
         </button>
-        <button class="call-link-btn hidden" id="arctic-copy-code" title="Скопировать свой код">Мой код</button>
+        
       </div>
     </div>
     <div id="dev-call-bar" class="dev-call-bar hidden"><span>DEV · Локальный тест</span><button id="dev-mic-test" class="call-link-btn">Микрофон</button><button id="dev-speaking" class="call-link-btn">Говорящий</button><button id="dev-share-demo" class="call-link-btn">Тестовый экран</button><span id="dev-mic-level"></span></div><div class="call-video-grid" id="call-video-grid"></div>
@@ -339,24 +339,8 @@
             </div>
           </div>
 
-          <div id="settings-tab-friends" class="settings-pane">
-            <div class="network-guide"><label class="internet-opt"><input type="checkbox" id="internet-enabled" checked> Интернет-поиск по коду</label><p>Общий бесплатный PeerServer используется для обмена сетевыми адресами. Прямая связь зависит от NAT. Отключи для режима только LAN.</p>
-              <details class="advanced-network"><summary>Расширенная диагностика сети</summary><div class="network-guide-head"><span class="network-pulse"></span><strong>СЕТЬ BLOOP</strong><span id="network-state-label">Проверка сети…</span></div>
-              <p>Bloop автоматически обнаруживает пользователей в той же локальной сети. Выбирайте людей по нику, добавляйте в друзья и звоните напрямую.</p>
-              <div class="network-address-row"><span>Ваш адрес</span><code id="network-local-address">Поиск…</code><button class="network-copy" id="btn-copy-local-address" title="Копировать адрес">Копировать</button></div>
-              <div class="network-steps">
-                <div><b>1</b><span>Запустите Bloop у обоих участников в одной LAN или VPN.</span></div>
-                <div><b>2</b><span>Откройте «Найти друзей», найдите человека по нику и отправьте запрос.</span></div>
-                <div><b>3</b><span>После принятия запроса переписка и звонки доступны из списка контактов.</span></div>
-              </div>
-              <p class="network-note">При ограничениях NAT может понадобиться TURN. Прямой маршрут не гарантирован.</p></details>
-            </div>
-            <div class="settings-section" style="display: flex; gap: 10px;">
-              <button class="brutal-btn" id="btn-find-friends" style="flex: 1; padding: 12px; font-size: 0.85rem;">НАЙТИ ДРУЗЕЙ В СЕТИ</button>
-            </div>
-          </div>
-
-          <div id="settings-tab-updates" class="settings-pane updates-pane">
+          <div id="settings-tab-friends" class="settings-pane"><div class="settings-section radmin-settings"><h3>Radmin VPN</h3><p id="network-state-label">Проверка адаптера…</p><p class="setting-explain">Все участники должны быть в одной закрытой сети Radmin и запустить Bloop.</p><button id="btn-find-friends" class="brutal-btn">Участники сети</button><details class="advanced-network"><summary>Диагностика</summary><p>Адаптер: <code id="network-local-address">—</code></p><p class="setting-explain">Если друзья не появляются, разреши Bloop в брандмауэре Windows для адаптера Radmin и проверь общую сеть.</p></details></div></div>
+<div id="settings-tab-updates" class="settings-pane updates-pane">
             <div class="updates-topline">
               <div><span class="updates-eyebrow">ТЕКУЩАЯ ВЕРСИЯ</span><h2 id="updates-current-version">Загрузка…</h2><p id="updates-status" class="updates-status">Автоматическая проверка обновлений доступна в установленной версии.</p></div>
               <div><button class="brutal-btn" id="btn-check-updates">ПРОВЕРИТЬ</button><button class="brutal-btn hidden" id="btn-install-update" style="display:none">УСТАНОВИТЬ</button></div>
@@ -373,8 +357,8 @@
             <p class="updates-footnote">История релизов показывает заметные изменения приложения. Проверка обновлений работает в установленной сборке после настройки источника релизов.</p>
           </div>
 
-          <div id="settings-tab-notifications" class="settings-pane"><h4>Запросы перезвонить</h4><div id="missed-calls-list" class="missed-calls-list"></div><h4>Запросы в друзья</h4><div id="cloud-requests"></div>
-            <div id="friend-requests-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div id="settings-tab-notifications" class="settings-pane"><h4>Запросы перезвонить</h4><div id="missed-calls-list" class="missed-calls-list"></div><div class="hidden">
+            <div id="friend-requests-list" style="display:flex; flex-direction:column; gap:8px;"></div></div>
           </div>
         </div>
       </div>
@@ -403,12 +387,12 @@
 
         <div class="profile-nickname-wrapper">
           <div class="profile-nickname" id="profile-nickname">Nickname</div>
-          <input type="text" class="profile-nickname-input hidden" id="profile-nickname-input" placeholder="Новый ник...">
+          <input type="text" class="profile-nickname-input hidden-input" id="profile-nickname-input" placeholder="Новый ник...">
         </div>
 
-        <div class="profile-address"><code id="profile-public-address"></code><button id="profile-copy-address" class="network-copy">Копировать</button></div><div class="profile-description-wrapper">
+        <div class="profile-address"><span id="profile-public-address"></span></div><div class="profile-description-wrapper">
           <div class="profile-description-inline" id="profile-description">Описание отсутствует</div>
-          <input type="text" class="profile-description-input hidden" id="profile-description-input" placeholder="Добавить описание...">
+          <input type="text" class="profile-description-input hidden-input" id="profile-description-input" placeholder="Добавить описание...">
         </div>
 
         <div class="profile-friends-section hidden">
@@ -419,7 +403,7 @@
         </div>
       </div>
       
-      <div class="cloud-profile-actions"><button id="cloud-profile-account" class="brutal-btn cancel">Сетевой аккаунт</button><button id="cloud-recovery-copy" class="network-copy hidden">Копировать ключ восстановления</button></div><div class="profile-bottom"><span id="profile-storage-note">Профиль хранится на этом устройстве</span><button class="subtle-delete-btn" id="btn-profile-delete-account">Сбросить профиль</button></div>
+      <div class="profile-bottom"><span id="profile-storage-note">Профиль хранится на этом устройстве</span><button class="subtle-delete-btn" id="btn-profile-delete-account">Сбросить профиль</button></div>
     </div>
   </div>
 
@@ -449,25 +433,8 @@
     </div>
   </div>
 
-  <div class="modal-overlay" id="find-user-modal">
-    <div class="modal-content" style="height: auto;">
-      <button class="close-modal-btn" data-close="find-user-modal" style="left: 15px;">×</button>
-      <h3 style="margin-top:10px;">Найти друга</h3>
-      <div id="cloud-directory"><div class="cloud-search-row"><input id="cloud-query" placeholder="@username" maxlength="25" autocomplete="off" spellcheck="false" aria-label="Юзернейм"><button id="cloud-search" class="brutal-btn">Найти</button></div><div id="cloud-search-result" class="cloud-result" aria-live="polite"></div><button id="cloud-open-account" class="brutal-btn cancel">Создать сетевой аккаунт / войти</button><p id="cloud-find-status" class="setting-explain"></p></div>
-      <details class="advanced-network"><summary>Старый способ: код и локальная сеть</summary>
-      <div class="friend-search-intro"><p>Скопируй свой адрес или вставь адрес друга.</p><div class="my-code-box"><span>Твой код</span><code id="find-my-code"></code><button class="network-copy" id="find-copy-code">Копировать</button></div><div class="code-search-row"><input id="internet-friend-code" placeholder="@имя#BLOOP-… или код" autocomplete="off" spellcheck="false"><button class="brutal-btn" id="internet-add">Добавить</button></div><p id="internet-add-status" class="search-status" role="status"></p></div><details class="advanced-network"><summary>Люди в локальной сети (резерв)</summary>
-      <input id="nearby-search" type="text" placeholder="Имя или код в локальной сети" autocomplete="off" style="width:100%;margin-bottom:12px">
-      <div id="nearby-users-list" style="max-height:220px;overflow:auto;margin-bottom:14px"><p style="color:#8ca2b3">Поиск устройств в локальной сети…</p></div>
-      </details><details style="margin-top:10px"><summary style="cursor:pointer;color:#8ca2b3;font-size:.8rem">Ручное подключение по IP (резервный способ)</summary>
-      <p class="my-ip-text" style="text-align:center; font-size:0.8rem; color:#38bdf8; margin-bottom:15px;">ВАШ IP: <span id="my-ip-display">...</span></p>
-      <div class="input-group"><label>IP-АДРЕС ХОСТА</label><input type="text" id="find-ip" placeholder="Например: 192.168.1.5"></div>
-      <div class="input-group"><label>ФРЕНД-КОД ХОСТА</label><input type="text" id="find-friend-code" placeholder="BLOOP-XXXX-YYYY"></div>
-      <div class="modal-actions"><button class="brutal-btn" id="btn-do-find">ПОДКЛЮЧИТЬСЯ ПО IP</button></div>
-      </details></details>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="create-group-modal">
+  <div class="modal-overlay" id="find-user-modal"><div class="modal-content"><button class="close-modal-btn" data-close="find-user-modal">×</button><h3>Участники сети</h3><p id="radmin-directory-status" class="setting-explain">Поиск через Radmin VPN…</p><input id="nearby-search" type="text" placeholder="Найти по имени" autocomplete="off" style="width:100%;margin-bottom:12px"><div id="nearby-users-list" class="radmin-directory"></div></div></div>
+<div class="modal-overlay" id="create-group-modal">
     <div class="modal-content" style="height: auto;">
       <button class="close-modal-btn" data-close="create-group-modal" style="left: 15px;">×</button>
       <h3 style="margin-top:10px;">СОЗДАТЬ ГРУППУ</h3>
@@ -501,9 +468,8 @@
     </div>
   </div>
 
-  <div class="modal-overlay" id="cloud-account-modal"><div class="modal-content small"><button class="close-modal-btn" data-close="cloud-account-modal">×</button><h3>Сетевой аккаунт</h3><p class="setting-explain">Уникальный @юзернейм. Имя на аватарке можно менять отдельно.</p><div class="input-group"><label>Юзернейм</label><input id="cloud-username" maxlength="24" placeholder="username" spellcheck="false" autocomplete="off"></div><button id="cloud-register" class="brutal-btn full-width">Зарегистрировать</button><details class="advanced-network"><summary>Войти с ключом восстановления</summary><input id="cloud-login-token" type="password" placeholder="64 символа ключа" autocomplete="off"><button id="cloud-login" class="brutal-btn cancel">Войти</button></details><p id="cloud-account-status" class="setting-explain" role="status"></p></div></div>
   <script src="intro.js"></script>
-  <script src="internet.js"></script>
-  <script src="renderer.js"></script><script src="dev.js"></script><script src="cloud/config.js"></script><script src="cloud/client.js"></script>
+  
+  <script src="renderer.js"></script><script src="dev.js"></script>
 </body>
 </html>
