@@ -52,13 +52,13 @@
         <div class="glacier-sidebar">
           <div class="sidebar-header"><img class="sidebar-brand-icon" src="logo.png" alt=""><span class="logo-text">Bloop</span></div>
           <button class="find-direct" id="arctic-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Найти друга</button>
-          <div class="contacts-wrapper">
+          <div class="network-mini"><i id="internet-dot"></i><span id="internet-label">Не подключён</span><button id="share-my-code" title="Скопировать код друга">Мой код</button></div><div class="contacts-wrapper">
             <div class="sidebar-tabs">
               <button class="tab-btn active" id="tab-contacts">КОНТАКТЫ</button>
               <button class="tab-btn" id="tab-groups">ГРУППЫ</button>
               <button class="sidebar-add-btn" id="btn-create-group-inline" title="Создать группу" aria-label="Создать группу">+</button>
             </div>
-            <div class="contact-list" id="contact-list"></div>
+            <input class="contact-filter" id="contact-filter" placeholder="Найти в списке" autocomplete="off" aria-label="Фильтр контактов"><div class="contact-list" id="contact-list"></div>
             <button class="create-direct" id="arctic-new-group"><span>＋</span> Создать группу</button>
           </div>
 
@@ -338,7 +338,7 @@
           </div>
 
           <div id="settings-tab-friends" class="settings-pane">
-            <div class="network-guide">
+            <div class="network-guide"><label class="internet-opt"><input type="checkbox" id="internet-enabled" checked> Интернет-поиск по коду</label><p>Общий бесплатный PeerServer используется для обмена сетевыми адресами. Прямая связь зависит от NAT. Отключи для режима только LAN.</p>
               <div class="network-guide-head"><span class="network-pulse"></span><strong>СЕТЬ BLOOP</strong><span id="network-state-label">Проверка сети…</span></div>
               <p>Bloop автоматически обнаруживает пользователей в той же локальной сети. Выбирайте людей по нику, добавляйте в друзья и звоните напрямую.</p>
               <div class="network-address-row"><span>Ваш адрес</span><code id="network-local-address">Поиск…</code><button class="network-copy" id="btn-copy-local-address" title="Копировать адрес">Копировать</button></div>
@@ -451,8 +451,8 @@
     <div class="modal-content" style="height: auto;">
       <button class="close-modal-btn" data-close="find-user-modal" style="left: 15px;">×</button>
       <h3 style="margin-top:10px;">НАЙТИ ДРУЗЕЙ</h3>
-      <p style="color:#8ca2b3;font-size:.8rem;margin:8px 0 14px">Пользователи рядом появятся автоматически. Для поиска по нику они должны быть в одной LAN/VPN.</p>
-      <input id="nearby-search" type="text" placeholder="Имя или код друга" autocomplete="off" style="width:100%;margin-bottom:12px">
+      <div class="friend-search-intro"><p>Отправь другу свой код или вставь его код. IP вводить не нужно.</p><div class="my-code-box"><span>Твой код</span><code id="find-my-code"></code><button class="network-copy" id="find-copy-code">Копировать</button></div><div class="code-search-row"><input id="internet-friend-code" placeholder="BLOOP-XXXX-XXXX" autocomplete="off" spellcheck="false"><button class="brutal-btn" id="internet-add">Добавить</button></div><p id="internet-add-status" class="search-status" role="status"></p></div><h4 class="nearby-heading">Люди в локальной сети</h4>
+      <input id="nearby-search" type="text" placeholder="Имя или код в локальной сети" autocomplete="off" style="width:100%;margin-bottom:12px">
       <div id="nearby-users-list" style="max-height:220px;overflow:auto;margin-bottom:14px"><p style="color:#8ca2b3">Поиск устройств в локальной сети…</p></div>
       <details style="margin-top:10px"><summary style="cursor:pointer;color:#8ca2b3;font-size:.8rem">Ручное подключение по IP (резервный способ)</summary>
       <p class="my-ip-text" style="text-align:center; font-size:0.8rem; color:#38bdf8; margin-bottom:15px;">ВАШ IP: <span id="my-ip-display">...</span></p>
@@ -498,6 +498,7 @@
   </div>
 
   <script src="intro.js"></script>
+  <script src="internet.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

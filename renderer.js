@@ -135,8 +135,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupContextMenuHandlers();
   renderActiveTab();
   setupNetworkListeners();
+  startInternet();
   publishDiscoveryProfile();
   setInterval(publishDiscoveryProfile, 5000);
+  setInterval(()=>{if(appState.user.isRegistered){reconnectKnownFriends();if(typeof flushAllOutbox==='function')flushAllOutbox();}},18000);
 
   if (window.api?.getLocalIP) {
     try {
@@ -247,6 +249,7 @@ function renderNearbyUsers() {
 async function addNearbyFriend(user) {
   if (!user?.ip || !user.friendCode) return;
   if (appState.contacts.some(c => c.type === 'peer' && c.friendCode === user.friendCode)) return showToast('Этот пользователь уже в друзьях');
+  appState.outgoingFriendRequests[user.friendCode]=Date.now();saveStateToStorage();
   pendingFriendAdds.set(user.ip, { target: user.friendCode });
   const result = await window.api.connectToPeer(user.ip);
   if (result?.error) { pendingFriendAdds.delete(user.ip); return showToast(result.error); }
@@ -260,6 +263,68 @@ async function addNearbyFriend(user) {
   showToast('Подключаемся и отправляем запрос в друзья…');
 }
 
+const Internet=window.BloopInternet;
+const connectionAttempts=new Map();
+function internetState(state){
+ const labels={ready:'Интернет готов',connecting:'Подключение…',offline:'Интернет недоступен',disabled:'Только LAN',collision:'Код уже используется',idle:'Не подключён'};
+ if($('internet-label'))$('internet-label').textContent=labels[state]||labels.idle;
+ if($('internet-dot'))$('internet-dot').dataset.state=state;
+ if(state==='ready')reconnectKnownFriends();
+}
+function setFindStatus(msg){if($('internet-add-status'))$('internet-add-status').textContent=msg}
+function startInternet(){
+ if(!appState.user.isRegistered)return;
+ Internet.setEnabled(localStorage.getItem('bloop_internet')!=='off');
+ Internet.start(appState.user.friendCode,{state:internetState,signal:receiveSignal,unavailable:route=>{
+ const peer=peers.get(route);if(peer&&!peer.inCall&&peer.dataChannel?.readyState!=='open')closePeer(route);
+ if(pendingFriendAdds.has(route)){pendingFriendAdds.delete(route);setFindStatus('Друг не ответил. Проверь код и убедись, что Bloop открыт у друга.')}
+ renderActiveTab();
+ }});
+}
+function preferredRoute(c){
+ if(c?.ip&&peers.get(c.ip)?.dataChannel?.readyState==='open')return c.ip;
+ const online=Internet.routeFor(c?.friendCode);
+ if(online&&peers.get(online)?.dataChannel?.readyState==='open')return online;
+ const nearby=nearbyUsers.get(c?.friendCode);
+ if(nearby?.ip)return nearby.ip;
+ if(Internet.enabled&&online)return online;
+ return c?.ip&&!Internet.codeFor(c.ip)?c.ip:null;
+}
+function signalSend(route,msg){if(Internet.codeFor(route))return Internet.send(route,safeParse(msg));window.api.sendWsMessage(route,msg);return true}
+async function connectRoute(route){
+ if(!Internet.codeFor(route))return window.api.connectToPeer(route);
+ if(!await Internet.waitReady())return {error:'Интернет-поиск недоступен. Попробуй снова или используй LAN.'};
+ let peer=getOrCreatePeer(route);
+ if(peer.dataChannel?.readyState==='open')return {already:true};
+ if(peer.negotiationStarted&&Date.now()-(peer.startedAt||0)<15000)return {already:true};
+ if(peer.pc){closePeer(route);peer=getOrCreatePeer(route)}
+ peer.friendCode=Internet.codeFor(route);peer.negotiationStarted=true;peer.startedAt=Date.now();peer.isCaller=true;
+ try{createPeerPC(peer);peer.dataChannel=peer.pc.createDataChannel('chat');setupDataChannel(peer);
+ const offer=await peer.pc.createOffer();await peer.pc.setLocalDescription(offer);
+ if(!signalSend(route,JSON.stringify({type:'offer',sdp:offer,isVideoCall:false,from:appState.user.friendCode})))throw Error('Сигнальный сервер недоступен');
+ return {ok:true};
+ }catch(e){closePeer(route);return {error:e.message}}
+}
+function reconnectKnownFriends(){
+ if(!appState.user.isRegistered)return;
+ const candidates=appState.contacts.filter(c=>{const route=c.type==='peer'&&preferredRoute(c);return route&&peers.get(route)?.dataChannel?.readyState!=='open'&&Date.now()-(connectionAttempts.get(c.friendCode)||0)>45000});
+ for(const c of candidates.slice(0,3)){connectionAttempts.set(c.friendCode,Date.now());ensureContactConnected(c,null,true)}
+}
+function sendFriendRequest(peer,code){return sendOverChannel(peer,{type:'friend_request',target:code,nickname:appState.user.nickname,avatar:appState.user.avatar,friendCode:appState.user.friendCode})}
+async function addByInternetCode(){
+ const code=Internet.parseCode($('internet-friend-code').value);
+ if(!code)return setFindStatus('Вставь полный код BLOOP из профиля друга.');
+ if(code===appState.user.friendCode)return setFindStatus('Это твой код.');
+ const existing=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===code);
+ if(existing){closeModal('find-user-modal');appState.activeTab='contacts';switchChat(existing.id);return}
+ const route=nearbyUsers.get(code)?.ip||Internet.routeFor(code);
+ appState.outgoingFriendRequests[code]=Date.now();saveStateToStorage();pendingFriendAdds.set(route,{target:code});
+ setFindStatus('Ищем друга и устанавливаем прямую связь…');$('internet-add').disabled=true;
+ try{const r=await connectRoute(route);if(r?.error){pendingFriendAdds.delete(route);setFindStatus(r.error);return}
+ const peer=peers.get(route);if(peer?.dataChannel?.readyState==='open'){sendFriendRequest(peer,code);pendingFriendAdds.delete(route);setFindStatus('Запрос отправлен. Друг должен принять его.')}
+ else setTimeout(()=>{if(pendingFriendAdds.has(route)){pendingFriendAdds.delete(route);setFindStatus('Нет ответа. Друг должен быть онлайн; некоторые сети блокируют прямое соединение.')}},22000);
+ }finally{$('internet-add').disabled=false}
+}
 function setupNetworkListeners() {
   if (!window.api) return;
 
@@ -268,11 +333,8 @@ function setupNetworkListeners() {
     nearbyUsers.set(user.friendCode, { ...user, seenAt: Date.now() });
     const contact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === user.friendCode);
     if (contact) {
-      contact.ip = user.ip;
-      contact.online = true;
-      saveStateToStorage();
-      const existing = peers.get(user.ip);
-      if (!existing || existing.dataChannel?.readyState !== 'open') window.api.connectToPeer(user.ip).catch(() => {});
+      contact.online=true;const route=preferredRoute(contact);if(route)contact.ip=route;saveStateToStorage();
+      if(route&&peers.get(route)?.dataChannel?.readyState!=='open'&&Date.now()-(connectionAttempts.get(contact.friendCode)||0)>20000){connectionAttempts.set(contact.friendCode,Date.now());ensureContactConnected(contact,null,true)}
       renderActiveTab();
     }
     renderNearbyUsers();
@@ -298,19 +360,30 @@ function setupNetworkListeners() {
         try {
           const offer = await peer.pc.createOffer();
           await peer.pc.setLocalDescription(offer);
-          window.api.sendWsMessage(ip, JSON.stringify({ type: 'offer', sdp: offer, isVideoCall: false, from: appState.user.friendCode }));
+          signalSend(ip, JSON.stringify({ type: 'offer', sdp: offer, isVideoCall: false, from: appState.user.friendCode }));
         } catch (e) { console.error(e); }
       })();
     }
   });
 
-  window.api.onWsMessage(async ({ ip, msg }) => {
+  window.api.onWsMessage(receiveSignal);
+  window.api.onWsError(({ip,msg})=>showToast((ip||'Сеть')+': '+msg));
+  window.api.onWsDisconnected(({ip})=>{const p=peers.get(ip);if(p){if(p.inCall)removeParticipantFromCall(p);closePeer(ip)}renderActiveTab()});
+}
+async function receiveSignal({ip,msg}){
     const data = safeParse(msg);
     if (!data) return;
-    const peer = getOrCreatePeer(ip);
-
-    try {
-      if (data.type === 'offer') {
+    const peer=getOrCreatePeer(ip),remoteCode=Internet.codeFor(ip);
+    if(remoteCode)peer.friendCode=remoteCode;
+    try{
+      if(data.type==='offer'){
+        if(remoteCode&&!data.isRenegotiation&&!data.isVideoCall&&peer.pc?.signalingState==='have-local-offer'){
+          if(appState.user.friendCode.localeCompare(remoteCode)<0)return;
+          await peer.pc.setLocalDescription({type:'rollback'});
+          if(peer.dataChannel){peer.dataChannel.onclose=null;peer.dataChannel.close();peer.dataChannel=null}
+        }
+        if(remoteCode&&data.isVideoCall&&!data.isRenegotiation&&!appState.contacts.some(c=>c.type==='peer'&&c.friendCode===remoteCode)&&!(groupCall&&groupCall.groupId===data.groupId&&appState.contacts.some(c=>c.type==='group'&&c.id===data.groupId&&c.members.includes(remoteCode))))return;
+        if(remoteCode&&!data.isVideoCall&&!data.isRenegotiation){peer.negotiationStarted=true;peer.startedAt=Date.now()}
         // Renegotiation (camera / screen share) is not a new incoming call.
         // Handle it before isVideoCall, otherwise a video update can trigger a bogus call modal.
         if (data.isRenegotiation) {
@@ -326,7 +399,7 @@ function setupNetworkListeners() {
           await flushPendingCandidates(peer);
           const answer = await peer.pc.createAnswer();
           await peer.pc.setLocalDescription(answer);
-          window.api.sendWsMessage(ip, JSON.stringify({ type: 'answer', sdp: answer, isRenegotiation: true }));
+          signalSend(ip, JSON.stringify({ type: 'answer', sdp: answer, isRenegotiation: true }));
         } else if (data.isVideoCall) {
           if (data.groupId && groupCall && groupCall.groupId === data.groupId) {
             if (!peer.pc) createPeerPC(peer);
@@ -335,7 +408,7 @@ function setupNetworkListeners() {
             await sendMediaToPeer(peer);
             const answer = await peer.pc.createAnswer();
             await peer.pc.setLocalDescription(answer);
-            window.api.sendWsMessage(ip, JSON.stringify({ type: 'answer', sdp: answer }));
+            signalSend(ip, JSON.stringify({ type: 'answer', sdp: answer }));
           } else {
             peer.pendingOffer = data.sdp;
             peer.pendingOfferFrom = data.from;
@@ -353,33 +426,22 @@ function setupNetworkListeners() {
           await flushPendingCandidates(peer);
           const answer = await peer.pc.createAnswer();
           await peer.pc.setLocalDescription(answer);
-          window.api.sendWsMessage(ip, JSON.stringify({ type: 'answer', sdp: answer }));
+          signalSend(ip, JSON.stringify({ type: 'answer', sdp: answer }));
         }
       } else if (data.type === 'answer') {
         if (!peer.pc || peer.pc.signalingState !== 'have-local-offer') return;
         await peer.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
         await flushPendingCandidates(peer);
       } else if (data.type === 'candidate') {
-        if (!peer.pc) return;
+        if(!peer.pc){if(peer.pendingCandidates.length<128)peer.pendingCandidates.push(data.candidate);return}
         if (peer.pc.remoteDescription?.type) {
           try { await peer.pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
         } else {
           if (!peer.pendingCandidates) peer.pendingCandidates = [];
-          peer.pendingCandidates.push(data.candidate);
+          if(peer.pendingCandidates.length<128)peer.pendingCandidates.push(data.candidate);
         }
       }
     } catch (e) { console.error('WS msg error:', e); }
-  });
-
-  window.api.onWsError(({ ip, msg }) => showToast(`${ip || 'Сеть'}: ${msg}`));
-  window.api.onWsDisconnected(({ ip }) => {
-    showToast(`Отключено: ${ip}`);
-    const peer = peers.get(ip);
-    if (peer) {
-      if (peer.inCall) removeParticipantFromCall(peer);
-      closePeer(ip);
-    }
-  });
 }
 
 function getOrCreatePeer(ip) {
@@ -399,6 +461,7 @@ function getOrCreatePeer(ip) {
 function closePeer(ip) {
   const peer = peers.get(ip);
   if (!peer) return;
+  clearTimeout(peer.disconnectTimer);if(peer.dataChannel){peer.dataChannel.onclose=null;peer.dataChannel.onmessage=null}if(peer.pc)peer.pc.onconnectionstatechange=null;
   try { peer.dataChannel?.close(); } catch (e) {}
   try { peer.pc?.close(); } catch (e) {}
   if (peer.remoteAudio) { try { peer.remoteAudio.remove(); } catch (e) {} peer.remoteAudio = null; }
@@ -412,11 +475,11 @@ function createPeerPC(peer) {
     // В одной LAN/VPN WebRTC по-прежнему может соединяться напрямую; TURN-сервер не задан.
     iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
   });
-  peer.pendingCandidates = [];
+  peer.pendingCandidates=peer.pendingCandidates||[];
 
   peer.pc.onicecandidate = (e) => {
     if (e.candidate) {
-      window.api.sendWsMessage(peer.ip, JSON.stringify({ type: 'candidate', candidate: e.candidate, from: appState.user.friendCode }));
+      signalSend(peer.ip, JSON.stringify({ type: 'candidate', candidate: e.candidate, from: appState.user.friendCode }));
     }
   };
   peer.pc.ontrack = (e) => handleRemoteTrack(peer, e);
@@ -424,7 +487,7 @@ function createPeerPC(peer) {
   peer.pc.onconnectionstatechange = () => {
     const state=peer.pc?.connectionState;
     clearTimeout(peer.disconnectTimer);
-    if(state==='failed'){if(peer.inCall){showToast('Соединение потеряно');removeParticipantFromCall(peer);}}
+    if(state==='failed'){if(peer.inCall){showToast('Соединение потеряно');removeParticipantFromCall(peer);}if(Internet.codeFor(peer.ip))closePeer(peer.ip);}
     else if(state==='disconnected') peer.disconnectTimer=setTimeout(()=>{if(peer.pc?.connectionState==='disconnected'&&peer.inCall){showToast('Соединение потеряно');removeParticipantFromCall(peer);}},10000);
     renderActiveTab();
   };
@@ -460,11 +523,11 @@ function setupDataChannel(peer) {
         avatar: appState.user.avatar,
         friendCode: appState.user.friendCode
       });
-      pendingFriendAdds.delete(peer.ip);
+      pendingFriendAdds.delete(peer.ip);setFindStatus('Запрос отправлен. Друг должен принять его.');
     }
     const queued = pendingPeerActions.get(peer.ip) || [];
     pendingPeerActions.delete(peer.ip);
-    queued.forEach((action) => sendOverChannel(peer, action));
+    queued.forEach(action=>{const {_queuedAt,...payload}=action;if(!_queuedAt||Date.now()-_queuedAt<30000)sendOverChannel(peer,payload)});renderActiveTab();
   };
 
   peer.dataChannel.onmessage = (e) => {
@@ -490,22 +553,19 @@ function queuePeerAction(peer, action) {
   if (!peer) return false;
   if (sendOverChannel(peer, action)) return true;
   const queue = pendingPeerActions.get(peer.ip) || [];
-  queue.push(action);
+  if(queue.length>=40)queue.shift();queue.push({...action,_queuedAt:Date.now()});
   pendingPeerActions.set(peer.ip, queue);
   return false;
 }
 
-async function ensureContactConnected(contact, action) {
+async function ensureContactConnected(contact, action, quiet=false) {
   if (!contact || contact.type !== 'peer') return false;
-  const nearby = nearbyUsers.get(contact.friendCode);
-  if (nearby?.ip) contact.ip = nearby.ip;
-  if (!contact.ip) return false;
-  const peer = getOrCreatePeer(contact.ip);
+  const route=preferredRoute(contact);if(!route)return false;contact.ip=route;const peer=getOrCreatePeer(route);
   if (action) queuePeerAction(peer, action);
   if (peer.dataChannel?.readyState === 'open') return true;
   try {
-    const result = await window.api.connectToPeer(contact.ip);
-    if (result?.error) showToast(`Не удалось подключиться к ${contact.name}: ${result.error}`);
+    const result=await connectRoute(contact.ip);
+    if(result?.error&&!quiet)showToast(`Не удалось подключиться к ${contact.name}: ${result.error}`);
     return !result?.error;
   } catch (e) {
     console.warn('Auto-connect failed:', e);
@@ -520,9 +580,21 @@ function groupMemberContact(code) {
   const friend=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===code);
   if(friend) return friend;
   const nearby=nearbyUsers.get(code);
-  return nearby ? {type:'peer',friendCode:code,name:nearby.nickname,ip:nearby.ip} : null;
+  const route=nearby?.ip||Internet.routeFor(code);return route?{type:'peer',friendCode:code,name:nearby?.nickname||code,ip:route}:null;
 }
+function safeAvatar(v){return typeof v==='string'&&v.length<=700000&&/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)?v:defaultAvatar}
 async function handleChannelMessage(peer, data) {
+  if(!data||typeof data.type!=='string')return;
+  const code=Internet.codeFor(peer.ip);
+  if(code){
+    if((data.friendCode&&data.friendCode!==code)||(data.from&&data.from!==code)||(data.fromCode&&data.fromCode!==code))return;
+    peer.friendCode=code;
+    const trusted=appState.contacts.some(c=>c.type==='peer'&&c.friendCode===code),inGroup=appState.contacts.some(c=>c.type==='group'&&c.id===data.groupId&&c.members.includes(code));
+    if(!trusted&&!inGroup&&!['profile_update','friend_request','friend_accept','friend_reject'].includes(data.type))return;
+    if(data.type==='friend_accept'&&!trusted&&!appState.outgoingFriendRequests[code])return;
+  }
+  for(const k of ['avatar','initiatorAvatar'])if(k in data)data[k]=safeAvatar(data[k]);
+  if(typeof data.nickname==='string')data.nickname=data.nickname.slice(0,32);
   if(data.type==='group_created_v2'){
     const owner=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===peer.friendCode);
     if(!owner || data.ownerCode!==peer.friendCode || typeof data.groupId!=='string' || !/^group_[a-zA-Z0-9-]{1,80}$/.test(data.groupId) || typeof data.name!=='string' || !Array.isArray(data.memberCodes))return;
@@ -585,7 +657,7 @@ async function handleChannelMessage(peer, data) {
       return;
     }
 
-    if (incomingFriendQueue.some(r => r.friendCode === data.friendCode)) return;
+    if(incomingFriendQueue.some(r=>r.friendCode===data.friendCode)||appState.incomingRequests.some(r=>r.friendCode===data.friendCode))return;
     appState.incomingRequests.push({ nickname: data.nickname, avatar: data.avatar, friendCode: data.friendCode, ip: peer.ip });
     saveStateToStorage();
     renderFriendRequests();
@@ -595,12 +667,13 @@ async function handleChannelMessage(peer, data) {
 
   if (data.type === 'friend_reject') {
     showToast('Ошибка: неверный френд-код для этого IP');
-    window.api?.disconnectFromPeer(peer.ip);
+    if(!Internet.codeFor(peer.ip))window.api?.disconnectFromPeer(peer.ip);
     closePeer(peer.ip);
     return;
   }
 
   if (data.type === 'friend_accept') {
+    delete appState.outgoingFriendRequests[data.friendCode];setFindStatus('Друг принял запрос.');
     peer.friendCode = data.friendCode;
     peer.friendName = data.nickname;
     peer.friendAvatar = data.avatar;
@@ -903,7 +976,7 @@ async function startMediaWithPeer(peer) {
   try {
     const offer = await peer.pc.createOffer();
     await peer.pc.setLocalDescription(offer);
-    window.api.sendWsMessage(peer.ip, JSON.stringify({
+    signalSend(peer.ip, JSON.stringify({
       type: 'offer',
       sdp: offer,
       isVideoCall: true,
@@ -925,9 +998,8 @@ async function startMediaWithPeer(peer) {
 async function startCall() {
   const contact = appState.contacts.find(c => c.id === appState.activeContactId);
   if (!contact || contact.type !== 'peer') return showToast('Выберите друга');
-  if (!contact.ip) return showToast('У контакта нет IP');
-  if (isInCall) return showToast('Уже в звонке');
-  if (contact.ip && nearbyUsers.has(contact.friendCode)) contact.ip=nearbyUsers.get(contact.friendCode).ip;
+  if(isInCall)return showToast('Уже в звонке');
+  contact.ip=preferredRoute(contact);if(!contact.ip)return showToast('Друг пока недоступен');
   let peer=peers.get(contact.ip);
   if(!peer?.pc || peer.dataChannel?.readyState!=='open'){
     if(startCall.connecting)return;
@@ -978,7 +1050,7 @@ async function acceptCall() {
     await sendMediaToPeer(peer);
     const answer = await peer.pc.createAnswer();
     await peer.pc.setLocalDescription(answer);
-    window.api.sendWsMessage(peer.ip, JSON.stringify({ type: 'answer', sdp: answer }));
+    signalSend(peer.ip, JSON.stringify({ type: 'answer', sdp: answer }));
 
     isInCall = true;
     isMuted = false;
@@ -1060,7 +1132,7 @@ async function toggleCamera() {
         sender = peer.pc.addTrack(track, cameraStream);
         const offer = await peer.pc.createOffer();
         await peer.pc.setLocalDescription(offer);
-        window.api.sendWsMessage(peer.ip, JSON.stringify({ type: 'offer', sdp: offer, isRenegotiation: true, from: appState.user.friendCode }));
+        signalSend(peer.ip, JSON.stringify({ type: 'offer', sdp: offer, isRenegotiation: true, from: appState.user.friendCode }));
       }
       peer.cameraSender = sender;
       peer.cameraTrack = track;
@@ -1607,7 +1679,7 @@ async function toggleScreenShare() {
       if (needsNegotiation) {
         const offer = await peer.pc.createOffer();
         await peer.pc.setLocalDescription(offer);
-        window.api.sendWsMessage(peer.ip, JSON.stringify({ type: 'offer', sdp: offer, isRenegotiation: true, from: appState.user.friendCode }));
+        signalSend(peer.ip, JSON.stringify({ type: 'offer', sdp: offer, isRenegotiation: true, from: appState.user.friendCode }));
       }
     }
   } catch (e) {
@@ -1791,11 +1863,12 @@ function hardReset() {
 }
 
 function loadStateFromStorage() {
+  appState.outgoingFriendRequests={};
   const saved = localStorage.getItem('bloop_state');
   if (saved) {
     const parsed = safeParse(saved);
     if (parsed) {
-      appState = parsed;
+      appState=parsed;if(!appState.outgoingFriendRequests||typeof appState.outgoingFriendRequests!=='object')appState.outgoingFriendRequests={};
       const removedLegacyCallHistory = Object.prototype.hasOwnProperty.call(appState, 'callHistory');
       delete appState.callHistory; // История звонков не является отдельным разделом приложения.
       appState.activeTab = appState.activeTab === 'groups' ? 'groups' : 'contacts';
@@ -2021,7 +2094,11 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
-  const find = () => { renderNearbyUsers(); openModal('find-user-modal'); setTimeout(()=>$('nearby-search')?.focus(),80); };
+  const find=()=>{renderNearbyUsers();$('find-my-code').textContent=appState.user.friendCode;openModal('find-user-modal');setTimeout(()=>$('internet-friend-code')?.focus(),80)};
+  const copy=()=>{window.api?.writeClipboard(appState.user.friendCode);showToast('Код скопирован. Отправь его другу.')};
+  $('share-my-code').onclick=copy;$('find-copy-code').onclick=copy;$('internet-add').onclick=addByInternetCode;$('internet-friend-code').onkeydown=e=>{if(e.key==='Enter'&&!$('internet-add').disabled)addByInternetCode()};
+  $('contact-filter').oninput=renderActiveTab;
+  const toggle=$('internet-enabled');toggle.checked=localStorage.getItem('bloop_internet')!=='off';toggle.onchange=()=>{localStorage.setItem('bloop_internet',toggle.checked?'on':'off');Internet.setEnabled(toggle.checked);if(toggle.checked)startInternet()};
   for(const id of ['arctic-new-group','arctic-empty-group']) if($(id)) $(id).onclick=openCreateGroupModal;
   if($('arctic-copy-code')) $('arctic-copy-code').onclick=()=>{window.api?.writeClipboard(appState.user.friendCode);showToast('Код друга скопирован');};
   if($('reg-upload-text')) $('reg-upload-text').onclick=()=>$('reg-avatar-input').click();
@@ -2173,7 +2250,7 @@ function setupEventListeners() {
 
   if ($('btn-do-find')) $('btn-do-find').onclick = connectManualFriend;
   if ($('nearby-search')) $('nearby-search').addEventListener('input', renderNearbyUsers);
-  if ($('btn-find-friends')) $('btn-find-friends').onclick = () => { closeModal('settings-modal'); renderNearbyUsers(); openModal('find-user-modal'); };
+  if ($('btn-find-friends')) $('btn-find-friends').onclick = () => { closeModal('settings-modal'); find(); };
   if ($('btn-copy-local-address')) $('btn-copy-local-address').onclick = () => { const value = $('network-local-address')?.textContent || ''; if (value && value.includes('.')) { window.api?.writeClipboard(value); showToast('IP скопирован'); } else showToast('Сетевой IP не найден'); };
   refreshNetworkPanel();
   renderReleaseHistory();
@@ -2257,7 +2334,7 @@ function setupEventListeners() {
     appState.user.nickname = nick;
     appState.user.desc = $('input-desc').value.trim();
     appState.user.isRegistered = true;
-    saveStateToStorage();
+    saveStateToStorage();startInternet();
     updateProfileUI();
     broadcastProfile();
     BloopIntro.dive(3);
@@ -2610,7 +2687,7 @@ function applyWallpaperToChat(wallpaper) {
 function switchChat(contactId) {
   const contact = appState.contacts.find(c => c.id === contactId);
   if (!contact) { appState.activeContactId = null; $('arctic-chat')?.classList.remove('has-contact'); return; }
-  appState.activeContactId = contactId;
+  appState.activeContactId=contactId;if(contact.type==='peer'){contact.ip=preferredRoute(contact);if(contact.ip)ensureContactConnected(contact,null,true)}saveStateToStorage();
   cancelEditMessage();
   renderActiveTab();
   $('chat-with-name').textContent = contact.name;
@@ -2656,7 +2733,8 @@ function renderContacts() {
   const list = $('contact-list');
   if (!list) return;
   list.innerHTML = '';
-  const filtered = appState.contacts.filter(c => c.type === 'peer');
+  const q=String($('contact-filter')?.value||'').trim().toLowerCase();
+  const filtered=appState.contacts.filter(c=>c.type==='peer'&&(!q||String(c.name).toLowerCase().includes(q)||String(c.friendCode).toLowerCase().includes(q))).sort((a,b)=>Number(contactStatus(b).state==='connected')-Number(contactStatus(a).state==='connected'));
   if (filtered.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
@@ -2689,7 +2767,8 @@ function renderGroups() {
   const list = $('contact-list');
   if (!list) return;
   list.innerHTML = '';
-  const groups = appState.contacts.filter(c => c.type === 'group');
+  const q=String($('contact-filter')?.value||'').trim().toLowerCase();
+  const groups=appState.contacts.filter(c=>c.type==='group'&&(!q||String(c.name).toLowerCase().includes(q)));
   if (groups.length === 0) {
     const e = document.createElement('div');
     e.style.cssText = 'color:#8ca2b3; font-size:0.75rem; padding:10px;';
