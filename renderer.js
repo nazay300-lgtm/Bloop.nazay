@@ -325,6 +325,7 @@ function setupNetworkListeners(){
 function beginPeerHandshake(peer){
  if(peer.negotiationStarted||!peer.socketConnected||!peer.friendCode)return;
  peer.negotiationStarted=true;
+ peer.handshakeTimer=setTimeout(()=>{if(peers.get(peer.ip)===peer&&peer.dataChannel?.readyState!=='open'){window.api.disconnectFromPeer(peer.ip);closePeer(peer.ip);renderActiveTab()}},18000);
  if(ipToNum(peer.localIP)<=ipToNum(peer.ip))return;
  peer.isCaller=true;
  (async()=>{try{createPeerPC(peer);peer.dataChannel=peer.pc.createDataChannel('chat');setupDataChannel(peer);const offer=await peer.pc.createOffer();await peer.pc.setLocalDescription(offer);signalSend(peer.ip,JSON.stringify({type:'offer',sdp:offer,isVideoCall:false,from:appState.user.friendCode}))}catch(e){console.warn('Radmin handshake:',e.message);window.api.disconnectFromPeer(peer.ip);closePeer(peer.ip)}})();
@@ -415,7 +416,7 @@ function getOrCreatePeer(ip) {
 function closePeer(ip) {
   const peer = peers.get(ip);
   if (!peer) return;
-  clearTimeout(peer.disconnectTimer);if(peer.dataChannel){peer.dataChannel.onclose=null;peer.dataChannel.onmessage=null}if(peer.pc)peer.pc.onconnectionstatechange=null;
+  clearTimeout(peer.disconnectTimer);clearTimeout(peer.handshakeTimer);if(peer.dataChannel){peer.dataChannel.onclose=null;peer.dataChannel.onmessage=null}if(peer.pc)peer.pc.onconnectionstatechange=null;
   try { peer.dataChannel?.close(); } catch (e) {}
   try { peer.pc?.close(); } catch (e) {}
   if (peer.remoteAudio) { try { peer.remoteAudio.remove(); } catch (e) {} peer.remoteAudio = null; }
@@ -455,6 +456,7 @@ function setupDataChannel(peer) {
   if (!peer.dataChannel) return;
 
   peer.dataChannel.onopen = () => {
+    clearTimeout(peer.handshakeTimer);
     sendOverChannel(peer, {
       type: 'profile_update',
       nickname: appState.user.nickname,
@@ -474,10 +476,7 @@ function setupDataChannel(peer) {
     if (data) handleChannelMessage(peer, data);
   };
 
-  peer.dataChannel.onclose = () => {
-    if (peer.inCall) removeParticipantFromCall(peer);
-    renderActiveTab();
-  };
+  peer.dataChannel.onclose=()=>{if(peer.inCall)removeParticipantFromCall(peer);window.api.disconnectFromPeer(peer.ip);closePeer(peer.ip);renderActiveTab()};
 }
 
 function sendOverChannel(peer, obj) {
@@ -1778,7 +1777,7 @@ function loadStateFromStorage() {
       delete appState.callHistory; // История звонков не является отдельным разделом приложения.
       appState.activeTab = appState.activeTab === 'groups' ? 'groups' : 'contacts';
       if (!Array.isArray(appState.contacts)) appState.contacts = [];
-      if (!Array.isArray(appState.incomingRequests)) appState.incomingRequests = [];
+      appState.incomingRequests=[];appState.outgoingFriendRequests={};
       if (!appState.user) appState.user = { nickname: '', desc: '', avatar: defaultAvatar, banner: '', friendCode: generateFriendCode(), isRegistered: false };
       if (!appState.user.friendCode) appState.user.friendCode = generateFriendCode();
       if (!appState.user.avatar) appState.user.avatar = defaultAvatar;
@@ -1842,6 +1841,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+ {id:'1.6.0',version:'1.6.0',label:'Релиз',tag:'RADMIN',title:'Bloop 1.6.0',date:'Частная сеть',summary:'Bloop работает через общую закрытую сеть Radmin VPN. Облачная регистрация и ручной поиск по коду удалены.',changes:['Автоматическое обнаружение участников через VPN-адаптер.','Сохранение чатов и профилей, группы и голосовые звонки без отдельного хоста.','Индикация подключения и автоматическое восстановление.','Сохранены DEV-режим, вода, эффекты и автообновление.']},
  {id:'1.5.0',version:'1.5.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.5.0',date:'Каталог и оптика',summary:'Подготовлено подключение глобального каталога; улучшены отражения льда и курсора.',changes:['Сетевой аккаунт и поиск по уникальному @юзернейму после развёртывания сервера.','Серверные заявки в друзья и запросы перезвонить.','Оптимизированная частота синхронизации для четырёх пользователей.','Движущийся свет, переливы на гранях льда и мягкий отклик на курсор.']},
   {id:'1.4.0',version:'1.4.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.4.0',date:'Доступность и DEV',summary:'Работа в трее, запросы перезвонить, адрес профиля и локальный тест звонка.',changes:['При закрытии окна Bloop может оставаться на связи; автозапуск включается отдельно.','Интернет-маршрут предпочтителен; LAN остаётся резервом.','Запросы перезвонить хранятся локально до встречи двух клиентов в сети.','DEV-предпросмотр звонка и выбор экрана или окна.','Упрощён профиль, улучшена водная сцена.']},
   {id:'1.3.0',version:'1.3.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.3.0',date:'Связь без ручного IP',summary:'Экспериментальный интернет-поиск по коду и обновлённая арктическая сцена.',changes:['Поиск по полному коду через бесплатный PeerServer; LAN остаётся резервным вариантом.','Автоматическое подключение к сохранённым друзьям и фильтр контактов.','Локальная очередь текстовых сообщений, отметки отправки и доставки.','Улучшены световые эффекты и добавлен режим снижения нагрузки.']},
