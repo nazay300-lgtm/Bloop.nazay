@@ -27,7 +27,9 @@ jobs:
           node --check preload.js
           node --check renderer.js
           node --check intro.js
+          node --check internet.js
           node scripts/check-arctic.js
+          node scripts/test-internet.js
       - name: Build Windows installer
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

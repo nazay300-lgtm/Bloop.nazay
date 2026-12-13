@@ -87,7 +87,8 @@ let confirmResolve = null;
 let promptResolve = null;
 
 function generateFriendCode() {
-  return 'BLOOP-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(16));
+  return 'BLOOP-'+Array.from(bytes,b=>alphabet[b&31]).join('').match(/.{4}/g).join('-');
 }
 function safeParse(str) { try { return JSON.parse(str); } catch (e) { return null; } }
 function $(id) { return document.getElementById(id); }
@@ -189,7 +190,7 @@ function handleProfileUpdate(peer, data) {
   const contact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === data.friendCode);
   if (contact) {
     contact.name = data.nickname || contact.name;
-    contact.ip = peer.ip;
+    contact.ip = peer.ip; if(!Internet.codeFor(peer.ip))contact.lanIP=peer.ip;
     contact.avatar = data.avatar || contact.avatar;
     contact.banner = data.banner || contact.banner;
     contact.desc = data.desc || contact.desc;
@@ -203,7 +204,8 @@ function handleProfileUpdate(peer, data) {
   }
   saveStateToStorage();
   renderActiveTab();
-  if(contact) for(const g of appState.contacts.filter(x=>x.type==='group'&&x.ownerCode===appState.user.friendCode&&x.members.includes(contact.friendCode))) sendOverChannel(peer,groupAnnouncement(g));
+  if(contact)for(const g of appState.contacts.filter(x=>x.type==='group'&&x.ownerCode===appState.user.friendCode&&x.members.includes(contact.friendCode)))sendOverChannel(peer,groupAnnouncement(g));
+  flushPeerOutbox(peer);
   if (isInCall) renderCallParticipants();
   if (contact && contact.id === appState.activeContactId) {
     $('chat-with-name').textContent = contact.name;
@@ -266,7 +268,7 @@ async function addNearbyFriend(user) {
 const Internet=window.BloopInternet;
 const connectionAttempts=new Map();
 function internetState(state){
- const labels={ready:'Интернет готов',connecting:'Подключение…',offline:'Интернет недоступен',disabled:'Только LAN',collision:'Код уже используется',idle:'Не подключён'};
+ const labels={ready:'Поиск доступен',connecting:'Подключение…',offline:'Интернет недоступен',disabled:'Только LAN',collision:'Код уже используется',idle:'Не подключён'};
  if($('internet-label'))$('internet-label').textContent=labels[state]||labels.idle;
  if($('internet-dot'))$('internet-dot').dataset.state=state;
  if(state==='ready')reconnectKnownFriends();
@@ -287,6 +289,8 @@ function preferredRoute(c){
  if(online&&peers.get(online)?.dataChannel?.readyState==='open')return online;
  const nearby=nearbyUsers.get(c?.friendCode);
  if(nearby?.ip)return nearby.ip;
+ if(Internet.enabled&&online&&Internet.status!=='offline'&&Internet.status!=='collision')return online;
+ if(c?.lanIP)return c.lanIP;
  if(Internet.enabled&&online)return online;
  return c?.ip&&!Internet.codeFor(c.ip)?c.ip:null;
 }
@@ -373,7 +377,9 @@ function setupNetworkListeners() {
 async function receiveSignal({ip,msg}){
     const data = safeParse(msg);
     if (!data) return;
-    const peer=getOrCreatePeer(ip),remoteCode=Internet.codeFor(ip);
+    const remoteCode=Internet.codeFor(ip);
+    if(remoteCode&&!peers.has(ip)&&[...peers.values()].filter(p=>Internet.codeFor(p.ip)&&!p.dataChannel||Internet.codeFor(p.ip)&&p.dataChannel.readyState!=='open').length>=32)return;
+    const peer=getOrCreatePeer(ip);
     if(remoteCode)peer.friendCode=remoteCode;
     try{
       if(data.type==='offer'){
@@ -509,8 +515,8 @@ function setupDataChannel(peer) {
       type: 'profile_update',
       nickname: appState.user.nickname,
       avatar: appState.user.avatar,
-      banner: appState.user.banner,
-      desc: appState.user.desc,
+      banner: appState.contacts.some(c=>c.type==='peer'&&c.friendCode===peer.friendCode)?appState.user.banner:'',
+      desc: appState.contacts.some(c=>c.type==='peer'&&c.friendCode===peer.friendCode)?appState.user.desc:'',
       friendCode: appState.user.friendCode
     });
 
@@ -590,7 +596,8 @@ async function handleChannelMessage(peer, data) {
     if((data.friendCode&&data.friendCode!==code)||(data.from&&data.from!==code)||(data.fromCode&&data.fromCode!==code))return;
     peer.friendCode=code;
     const trusted=appState.contacts.some(c=>c.type==='peer'&&c.friendCode===code),inGroup=appState.contacts.some(c=>c.type==='group'&&c.id===data.groupId&&c.members.includes(code));
-    if(!trusted&&!inGroup&&!['profile_update','friend_request','friend_accept','friend_reject'].includes(data.type))return;
+    const sharedCall=peer.inCall&&groupCall&&groupCall.participants.has(code);
+    if(!trusted&&!inGroup&&!sharedCall&&!['profile_update','friend_request','friend_accept','friend_reject','text_ack'].includes(data.type))return;
     if(data.type==='friend_accept'&&!trusted&&!appState.outgoingFriendRequests[code])return;
   }
   for(const k of ['avatar','initiatorAvatar'])if(k in data)data[k]=safeAvatar(data[k]);
@@ -666,7 +673,8 @@ async function handleChannelMessage(peer, data) {
   }
 
   if (data.type === 'friend_reject') {
-    showToast('Ошибка: неверный френд-код для этого IP');
+    if(peer.friendCode)delete appState.outgoingFriendRequests[peer.friendCode];saveStateToStorage();
+    showToast(data.reason==='declined'?'Друг отклонил запрос':'Не удалось добавить друга');setFindStatus(data.reason==='declined'?'Запрос отклонён':'Не удалось добавить друга');
     if(!Internet.codeFor(peer.ip))window.api?.disconnectFromPeer(peer.ip);
     closePeer(peer.ip);
     return;
@@ -746,13 +754,15 @@ async function handleChannelMessage(peer, data) {
   }
 
   if (data.type === 'file_start') {
+    if(!Number.isInteger(data.totalChunks)||data.totalChunks<1||data.totalChunks>8192||typeof data.fileId!=='string'||data.fileId.length>120||typeof data.mime!=='string'||! /^(image|video)\//.test(data.mime))return;
+    if(peer.incomingFiles?.size>=4)return;
     if (!peer.incomingFiles) peer.incomingFiles = new Map();
     peer.incomingFiles.set(data.fileId, { chunks: new Array(data.totalChunks), mime: data.mime, filename: data.filename, sender: data.sender });
     return;
   }
   if (data.type === 'file_chunk') {
     const f = peer.incomingFiles?.get(data.fileId);
-    if (f) {
+    if (f&&Number.isInteger(data.index)&&data.index>=0&&data.index<f.chunks.length&&typeof data.data==='string'&&data.data.length<24000) {
       const binary = atob(data.data);
       const bytes = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -789,7 +799,13 @@ async function handleChannelMessage(peer, data) {
     return;
   }
 
+  if(data.type==='text_ack'){
+    const code=peer.friendCode;
+    for(const c of appState.contacts){const m=c.history?.find(x=>x.id===data.id&&x.sender==='me'&&x.delivery&&Object.hasOwn(x.delivery,code));if(m){m.delivery[code]='delivered';saveStateToStorage();refreshDelivery(m);break}}
+    return;
+  }
   if (data.type === 'text') {
+    if(typeof data.text!=='string'||data.text.length>100000||typeof data.id!=='string'||!/^[a-zA-Z0-9_-]{1,120}$/.test(data.id))return;
     const pass = data.groupId ? data.groupId : [appState.user.friendCode, data.from].sort().join('');
     const key = await E2EE.getKey(pass);
     const plain = await E2EE.decrypt(data.text, key);
@@ -798,11 +814,13 @@ async function handleChannelMessage(peer, data) {
     if (data.groupId) {
       const group = appState.contacts.find(c => c.type === 'group' && c.id === data.groupId);
       if (group) {
-        const msg = { id: data.id || genMsgId(), sender: 'them', text: plain, msgType };
+        if(!group.members.includes(peer.friendCode))return;
+        if(group.history.some(m=>m.id===data.id)){sendOverChannel(peer,{type:'text_ack',id:data.id});return}
+        const msg={id:data.id,sender:'them',text:plain,msgType:'text',fromName:peer.friendName||data.fromName||'Участник',createdAt:Date.now()};
         group.history.push(msg);
         if (group.id === appState.activeContactId) appendMessageToDOM(msg, group);
         else showToast(`Сообщение в ${group.name}`);
-        saveStateToStorage();
+        if(saveStateToStorage())sendOverChannel(peer,{type:'text_ack',id:msg.id});
       }
       return;
     }
@@ -810,11 +828,12 @@ async function handleChannelMessage(peer, data) {
     let contact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === data.from);
     if (!contact && peer.friendCode) contact = appState.contacts.find(c => c.type === 'peer' && c.friendCode === peer.friendCode);
     if (!contact) return;
-    const msg = { id: data.id || genMsgId(), sender: 'them', text: plain, msgType };
+    if(contact.history.some(m=>m.id===data.id)){sendOverChannel(peer,{type:'text_ack',id:data.id});return}
+    const msg={id:data.id,sender:'them',text:plain,msgType:'text',createdAt:Date.now()};
     contact.history.push(msg);
     if (contact.id === appState.activeContactId) appendMessageToDOM(msg, contact);
     else showToast(`Сообщение от ${contact.name}`);
-    saveStateToStorage();
+    if(saveStateToStorage())sendOverChannel(peer,{type:'text_ack',id:msg.id});
     return;
   }
 
@@ -859,7 +878,7 @@ async function handleChannelMessage(peer, data) {
       peer.inCall = true;
       if (!groupCall.participants.has(data.friendCode)) {
         groupCall.participants.add(data.friendCode);
-        startMediaWithPeer(peer);
+        startMediaWithPeer(peer).catch(e=>console.warn('Group call negotiation:',e));
         renderCallParticipants();
       }
     }
@@ -976,7 +995,7 @@ async function startMediaWithPeer(peer) {
   try {
     const offer = await peer.pc.createOffer();
     await peer.pc.setLocalDescription(offer);
-    signalSend(peer.ip, JSON.stringify({
+    if(!signalSend(peer.ip, JSON.stringify({
       type: 'offer',
       sdp: offer,
       isVideoCall: true,
@@ -985,7 +1004,7 @@ async function startMediaWithPeer(peer) {
       groupName: groupCall?.groupName,
       initiatorName: appState.user.nickname,
       initiatorAvatar: appState.user.avatar
-    }));
+    })))throw Error('Сигнальный сервер недоступен');
   } catch (e) {
     console.error('startMedia error', e);
     throw e;
@@ -1166,7 +1185,7 @@ function showIncomingCall(peer) {
   if(isInCall||incomingOfferData){sendOverChannel(peer,{type:'call_rejected'});peer.pendingOffer=null;return;}
   incomingOfferData = { peer, kind: 'direct' };
   $('incoming-call-subtitle').textContent = 'Индивидуальный звонок';
-  $('incoming-caller-name').textContent = peer.pendingInitiatorName || 'Пользователь';
+  $('incoming-caller-name').textContent=peer.friendName||peer.pendingInitiatorName||'Пользователь';
   openModal('incoming-call-modal');
 }
 
@@ -1704,10 +1723,39 @@ window.copyCallLink = copyCallLink;
 /* ============================================================
    ОБЫЧНЫЕ СООБЩЕНИЯ (E2EE)
    ============================================================ */
+const outboxLocks=new Set();
+function deliveryLabel(m){
+ const states=Object.values(m.delivery||{});if(!states.length)return '';
+ if(states.every(s=>s==='delivered'))return 'Доставлено';
+ if(states.includes('queued'))return 'В очереди · '+states.filter(s=>s!=='queued').length+'/'+states.length;
+ return 'Отправлено';
+}
+function refreshDelivery(m){const el=$('delivery-'+m.id);if(el)el.textContent=deliveryLabel(m)}
+async function flushPeerOutbox(peer){
+ if(!peer?.friendCode||peer.dataChannel?.readyState!=='open'||outboxLocks.has(peer.friendCode))return;
+ const code=peer.friendCode;outboxLocks.add(code);
+ try{for(const contact of appState.contacts){
+ if(contact.type==='group'&&contact.ownerCode===appState.user.friendCode&&contact.members.includes(code))sendOverChannel(peer,groupAnnouncement(contact));
+ for(const msg of (contact.history||[])){
+  if(msg.sender!=='me'||msg.msgType!=='text'||msg.delivery?.[code]!=='queued')continue;
+  const pass=contact.type==='group'?contact.id:[appState.user.friendCode,code].sort().join('');
+  const key=await E2EE.getKey(pass),encrypted=await E2EE.encrypt(msg.text,key);
+  if(!sendOverChannel(peer,{type:'text',id:msg.id,text:encrypted,msgType:'text',from:appState.user.friendCode,fromName:appState.user.nickname,groupId:contact.type==='group'?contact.id:null,createdAt:msg.createdAt}))return;
+  if(msg.delivery[code]!=='delivered')msg.delivery[code]='sent';saveStateToStorage();refreshDelivery(msg);
+ }}
+ }catch(e){console.warn('Outbox:',e)}finally{outboxLocks.delete(code)}
+}
+function flushAllOutbox(){
+ for(const peer of peers.values())flushPeerOutbox(peer);
+ const targets=new Set();
+ for(const c of appState.contacts)for(const m of c.history||[])for(const [code,s] of Object.entries(m.delivery||{}))if(s==='queued')targets.add(code);
+ for(const code of [...targets].slice(0,3)){const c=groupMemberContact(code);if(c&&Date.now()-(connectionAttempts.get(code)||0)>45000){connectionAttempts.set(code,Date.now());ensureContactConnected(c,null,true)}}
+}
 async function sendMessage() {
   const input = $('chat-input');
   const text = input.value.trim();
-  if (!text) return;
+  if(!text)return;
+  if(text.length>16000)return showToast('Сообщение слишком длинное (максимум 16000 символов)');
   const contact = appState.contacts.find(c => c.id === appState.activeContactId);
   if (!contact) return;
 
@@ -1739,34 +1787,17 @@ async function sendMessage() {
   }
 
 
-  const msg = { id: genMsgId(), sender: 'me', text, msgType: 'text' };
+  const recipients=contact.type==='group'?contact.members:contact.type==='peer'?[contact.friendCode]:[];
+  if(!recipients.length)return;
+  const msg={id:genMsgId(),sender:'me',text,msgType:'text',createdAt:Date.now(),delivery:Object.fromEntries(recipients.map(code=>[code,'queued']))};
   contact.history.push(msg);
   appendMessageToDOM(msg, contact);
   input.value = '';
   autoResizeInput();
   saveStateToStorage();
 
-  if (contact.type === 'ai') { replyAI(contact); return; }
-
-  const pass = contact.type === 'group' ? contact.id : [appState.user.friendCode, contact.friendCode].sort().join('');
-  const key = await E2EE.getKey(pass);
-  const encText = await E2EE.encrypt(text, key);
-
-  const payload = { type: 'text', id: msg.id, text: encText, msgType: 'text', from: appState.user.friendCode, fromName: appState.user.nickname };
-  if (contact.type === 'group') {
-    payload.groupId = contact.id;
-    // Сообщения группы отправляются каждому участнику, с которым уже есть прямое соединение.
-    contact.members.forEach(fc => {
-      const m = appState.contacts.find(c => c.type === 'peer' && c.friendCode === fc);
-      if (!m || !m.ip) return;
-      const peer = peers.get(m.ip);
-      if (peer) sendOverChannel(peer, payload);
-    });
-  } else if (contact.type === 'peer' && contact.ip) {
-    const peer = peers.get(contact.ip);
-    if (!peer) return showToast('Нет соединения — сохранили локально');
-    sendOverChannel(peer, payload);
-  }
+  for(const code of recipients){const c=groupMemberContact(code);if(c)ensureContactConnected(c,null,true)}
+  flushAllOutbox();
 }
 
 async function sendFile(file) {
@@ -1898,8 +1929,8 @@ function saveStateToStorage() {
       ...appState,
       contacts: appState.contacts.filter(c => !c.isPlaceholder)
     };
-    localStorage.setItem('bloop_state', JSON.stringify(toSave));
-  } catch (e) {}
+    localStorage.setItem('bloop_state', JSON.stringify(toSave));return true;
+  }catch(e){console.warn('Storage:',e);return false}
 }
 
 function updateProfileUI() {
@@ -1936,6 +1967,7 @@ function openCropper(imageSrc, target, type = 'avatar') {
 }
 
 const BLOOP_RELEASES = [
+  {id:'1.3.0',version:'1.3.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.3.0',date:'Связь без ручного IP',summary:'Экспериментальный интернет-поиск по коду и обновлённая арктическая сцена.',changes:['Поиск по полному коду через бесплатный PeerServer; LAN остаётся резервным вариантом.','Автоматическое подключение к сохранённым друзьям и фильтр контактов.','Локальная очередь текстовых сообщений, отметки отправки и доставки.','Улучшены световые эффекты и добавлен режим снижения нагрузки.']},
   {id:'1.2.0',version:'1.2.0',label:'Релиз',tag:'ARCTIC',title:'Bloop 1.2.0',date:'Интерфейс и связь',summary:'Быстрый запуск без заставки, новая повседневная компоновка и улучшения общения.',changes:['Мгновенный вход и локальное редактирование аватарок.','Группы передаются друзьям при соединении.','Статусы контактов и реальные показатели WebRTC в звонке.','Демонстрация экрана больше не перекрывает весь интерфейс автоматически.']},
   { id: '1.1.0', version: '1.1.0', label: 'Релиз', tag: 'ARCTIC', title: 'Bloop 1.1.0 Arctic', date: 'Новый визуальный слой', summary: 'Новая арктическая сцена и интерфейс; существующие профили и сетевой движок сохранены.', changes: ['Погружение с поверхности воды и новая ледяная стена.', 'Переработаны профиль, контакты, группы, чат, звонки и настройки.', 'Поиск по имени и коду друга в доступной сети.', 'Анимации с учётом системного режима уменьшенного движения.'] },
   { id: '1.0.1', version: '1.0.1', label: 'Релиз', tag: 'UPDATE', title: 'Bloop 1.0.1', date: 'Исправление обновлений', summary: 'Технический выпуск: внешний вид и связь пока не изменены.', changes: ['Фактическая версия приложения вместо статического текста.', 'Проверка обновлений через публичный стабильный канал GitHub.', 'Кнопка установки загруженного обновления.'] },
@@ -2098,6 +2130,7 @@ function setupEventListeners() {
   const copy=()=>{window.api?.writeClipboard(appState.user.friendCode);showToast('Код скопирован. Отправь его другу.')};
   $('share-my-code').onclick=copy;$('find-copy-code').onclick=copy;$('internet-add').onclick=addByInternetCode;$('internet-friend-code').onkeydown=e=>{if(e.key==='Enter'&&!$('internet-add').disabled)addByInternetCode()};
   $('contact-filter').oninput=renderActiveTab;
+  const effects=$('arctic-effects');effects.checked=localStorage.getItem('bloop_effects')!=='off';document.body.classList.toggle('effects-off',!effects.checked);effects.onchange=()=>{localStorage.setItem('bloop_effects',effects.checked?'on':'off');document.body.classList.toggle('effects-off',!effects.checked)};
   const toggle=$('internet-enabled');toggle.checked=localStorage.getItem('bloop_internet')!=='off';toggle.onchange=()=>{localStorage.setItem('bloop_internet',toggle.checked?'on':'off');Internet.setEnabled(toggle.checked);if(toggle.checked)startInternet()};
   for(const id of ['arctic-new-group','arctic-empty-group']) if($(id)) $(id).onclick=openCreateGroupModal;
   if($('arctic-copy-code')) $('arctic-copy-code').onclick=()=>{window.api?.writeClipboard(appState.user.friendCode);showToast('Код друга скопирован');};
@@ -2449,6 +2482,8 @@ function updateMessageUI(msg) {
   if (!el) return;
   if (msg.msgType === 'text') {
     el.textContent = msg.text;
+    if(msg.sender!=='me'&&msg.fromName){const author=document.createElement('small');author.className='message-author';author.textContent=msg.fromName;el.prepend(author)}
+    if(msg.delivery){const meta=document.createElement('small');meta.className='message-delivery';meta.id='delivery-'+msg.id;meta.textContent=deliveryLabel(msg);el.append(meta)}
     if (msg.edited) {
       const span = document.createElement('span');
       span.className = 'edited-mark';
@@ -2633,6 +2668,8 @@ function appendMessageToDOM(msg, contact) {
       bubble.appendChild(span);
     }
   }
+  if(!isMe&&msg.fromName){const author=document.createElement('small');author.className='message-author';author.textContent=msg.fromName;bubble.prepend(author)}
+  if(isMe&&msg.delivery){const meta=document.createElement('small');meta.className='message-delivery';meta.id='delivery-'+msg.id;meta.textContent=deliveryLabel(msg);bubble.append(meta)}
   row.appendChild(bubble);
   chat.appendChild(row);
   chat.scrollTop = chat.scrollHeight;
