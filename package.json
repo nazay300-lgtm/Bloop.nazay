@@ -24,7 +24,13 @@
       "!node_modules/.cache/**/*",
       "!.git/**/*",
       "!.env",
-      "!.env.*"
+      "!.env.*",
+      "!cinematic/frames/**/*",
+      "!cinematic/rendered/**/*",
+      "!cinematic/output/**/*",
+      "!cinematic/**/*.blend",
+      "!cinematic/**/*.blend1",
+      "!cinematic/media/*.json"
     ],
     "asarUnpack": [
       "node_modules/ws/**/*"

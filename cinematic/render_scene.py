@@ -10,7 +10,11 @@ args.add_argument('--out',default='cinematic/output')
 args.add_argument('--frames',type=int,default=1)
 args.add_argument('--width',type=int,default=960)
 args.add_argument('--samples',type=int,default=24)
+args.add_argument('--start',type=int,default=0)
+args.add_argument('--end',type=int,default=None)
 a=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+if a.frames<1 or not 0<=a.start<(a.end if a.end is not None else a.frames)<=a.frames:
+    args.error('invalid animation frame range')
 os.makedirs(a.out,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s=bpy.context.scene
@@ -181,7 +185,7 @@ def animate(phase):
     for i,(o,power) in enumerate(beams):
       o.data.energy=power*(.91+.09*cos(phase+i*1.6))
       aim(o,(o.location.x-1.8+.22*sin(phase+i),o.location.y+3.4+.2*cos(phase+i),-4))
-for i in range(a.frames):
+for i in range(a.start,a.end if a.end is not None else a.frames):
     animate(2*pi*i/max(1,a.frames))
     s.render.filepath=os.path.abspath(os.path.join(a.out,f'{a.scene}-{i:03d}.png'))
     try:

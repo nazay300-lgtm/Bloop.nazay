@@ -12,3 +12,7 @@ body:has(#arctic-world.cinematic-ready) .message-bubble{background:linear-gradie
 body:has(#arctic-world.cinematic-ready) .user-bubble{background:linear-gradient(145deg,#52859cce,#215a70dc)}
 body:has(#arctic-world.cinematic-ready) .input-pill{background:linear-gradient(150deg,#386a80cb,#0c3045ec)}
 #call-screen:has(#abyss-call-art.cinematic-ready) .call-top-bar{background:linear-gradient(#05263890,transparent)}
+
+/* Keep the decoded still beneath the video and fade only the media, not the UI. */
+.cinematic-environment video{transition:opacity .22s ease-out}.effects-off .cinematic-environment video,body[data-depth-motion=eco] .cinematic-environment video{opacity:0!important;transition:none}
+@media(prefers-reduced-motion:reduce){.cinematic-environment video{opacity:0!important;transition:none}}

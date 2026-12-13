@@ -2,9 +2,13 @@
 set -euo pipefail
 scene="${1:-chat}"
 case "$scene" in chat|call) ;; *) exit 2;; esac
+frames="${FRAMES:-48}"
+width="${WIDTH:-960}"
+samples="${SAMPLES:-24}"
 mkdir -p cinematic/media cinematic/frames
-# A true periodic animation, with one independently rendered image per frame.
-# Run only after the scene's still is visually approved.
-blender -b -t 4 -P cinematic/render_scene.py -- --scene "$scene" --out cinematic/frames --width 1280 --samples 24 --frames 144
+blender -b -t 4 --python-exit-code 1 -P cinematic/render_scene.py -- --scene "$scene" --out cinematic/frames --width "$width" --samples "$samples" --frames "$frames"
+python3 cinematic/check_frames.py cinematic/frames "$scene" "$frames"
 cp "cinematic/frames/$scene-000.png" "cinematic/media/$scene.png"
-ffmpeg -y -framerate 24 -i "cinematic/frames/$scene-%03d.png" -an -c:v libvpx-vp9 -crf 31 -b:v 0 -pix_fmt yuv420p "cinematic/media/$scene.webm"
+# Low-resolution optical test loop. The final version will use approved quality settings.
+ffmpeg -y -framerate 12 -start_number 0 -i "cinematic/frames/$scene-%03d.png" -frames:v "$frames" -an -vf "fps=24,format=yuv420p" -c:v libvpx-vp9 -crf 30 -b:v 0 -g 48 "cinematic/media/$scene.webm"
+ffprobe -v error -show_streams -show_format -of json "cinematic/media/$scene.webm" > "cinematic/media/$scene.json"

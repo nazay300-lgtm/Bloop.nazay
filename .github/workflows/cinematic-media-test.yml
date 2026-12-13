@@ -1,0 +1,34 @@
+name: Cinematic playback integration
+on:
+  push:
+    branches: [cinematic-animation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Configure Electron sandbox
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - name: Generate synthetic test-only video fixtures
+        run: |
+          mkdir -p cinematic/media
+          for scene in chat call; do
+            ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=320x180:rate=24 -t 2 -an -c:v libvpx-vp9 -pix_fmt yuv420p "cinematic/media/$scene.webm"
+            ffmpeg -loglevel error -y -i "cinematic/media/$scene.webm" -frames:v 1 -threads 1 "cinematic/media/$scene.png"
+          done
+      - name: Validate media lifecycle
+        run: |
+          node --check cinematic/playback.js
+          python3 -m py_compile cinematic/check_frames.py cinematic/render_scene.py
+          xvfb-run -a npx electron scripts/test-cinematic.cjs
