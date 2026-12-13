@@ -10,7 +10,7 @@
  // Two independently drifting light layers. No cellular shader, no GPU dependency.
  const surface=world.querySelector('.glacial-surface');
  if(surface){const current=document.createElement('div');current.className='water-current';surface.append(current);const shimmer=document.createElement('div');shimmer.className='water-shimmer';surface.append(shimmer);}
- const blocked=()=>reduced.matches||document.hidden||document.body.classList.contains('effects-off')||document.body.classList.contains('window-hidden');
+ const blocked=()=>reduced.matches||document.hidden||document.body.classList.contains('effects-off')||document.body.classList.contains('window-hidden')||document.body.classList.contains('motion-calm')||document.body.classList.contains('scene-transitioning');
  // Surface reflections only inside the hovered control. No tracking of empty background.
  const reflective='.contact-item,.group-contact-item,.radmin-person,.video-container,.find-direct,.create-direct,.brutal-btn,.call-ctrl-btn,.icon-btn,.send-btn';
  let active=null,frame=0,coords=null;
@@ -18,7 +18,7 @@
  document.addEventListener('pointermove',e=>{
   if(blocked()||e.pointerType==='touch'){clear();return}
   const el=e.target.closest(reflective);
-  if(!el||el.matches(':disabled')){if(active)clear();return}
+  if(!el||el.matches(':disabled,[aria-disabled=true],.focused')){if(active)clear();return}
   if(el!==active){clear();active=el;el.classList.add('local-reflect')}
   coords={x:e.clientX,y:e.clientY};
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!active||!active.isConnected||!coords)return clear();const r=active.getBoundingClientRect();active.style.setProperty('--local-x',Math.max(0,Math.min(100,(coords.x-r.left)/Math.max(1,r.width)*100))+'%');active.style.setProperty('--local-y',Math.max(0,Math.min(100,(coords.y-r.top)/Math.max(1,r.height)*100))+'%')});

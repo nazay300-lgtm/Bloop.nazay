@@ -73,3 +73,29 @@ body[data-bloop-scene=call] #arctic-world *,body[data-bloop-scene=call] #arctic-
 .effects-off .water-shimmer,.effects-off .ice-edge-reflection{display:none!important}
 .window-hidden .water-shimmer,.ambient-paused .water-shimmer,.window-hidden .ice-edge-reflection:before,.ambient-paused .ice-edge-reflection:before{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.water-shimmer,.ice-edge-reflection:before{animation:none!important}}
+
+/* Arctic optics upgrade: soft moving crests, deep ice strata and distinct hover materials. */
+.ocean-optics{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;opacity:.88}
+.glacial-surface{animation:none;opacity:.91}
+.water-current{opacity:.18;animation-duration:26s}
+.water-shimmer{opacity:.19;animation-duration:13s}
+.glacial-ice{filter:drop-shadow(7px 2px 10px #001c30aa)}
+.ice-inner-light:before{background:radial-gradient(ellipse 21% 35% at 68% 18%,#cef8ff52,transparent 75%),radial-gradient(ellipse 12% 48% at 62% 65%,#55c9e848,transparent 80%),linear-gradient(125deg,transparent 35%,#d8faff30 46%,transparent 58%);animation-duration:19s}
+.ice-edge-reflection{opacity:.83}
+@media(hover:hover) and (pointer:fine){
+body:not(.effects-off):not(.motion-calm) .contact-item:hover,
+body:not(.effects-off):not(.motion-calm) .group-contact-item:hover{background-color:#77c4e026;box-shadow:inset 3px 0 #a6e4f5a8,inset 0 0 16px #a8e5fa12}
+body:not(.effects-off):not(.motion-calm) .tab-btn:hover{color:#fff;text-shadow:0 0 9px #93e5f4}
+body:not(.effects-off):not(.motion-calm) .find-direct:hover,
+body:not(.effects-off):not(.motion-calm) .create-direct:hover{box-shadow:inset 0 1px #e3faff99,inset 0 -2px 12px #9bdcf32e,0 3px 12px #001c3655}
+body:not(.effects-off):not(.motion-calm) .icon-btn:hover svg{filter:drop-shadow(0 0 4px #adf0ffc0)}
+body:not(.effects-off):not(.motion-calm) .call-ctrl-btn:not(.end-call-btn):not(.active-mute):not(.sharing-active):hover{box-shadow:inset 0 0 0 1px #b5edff80,0 0 14px #75d5f333}
+body:not(.effects-off):not(.motion-calm) .end-call-btn:hover{box-shadow:0 0 13px #f19a8a55}
+body:not(.effects-off):not(.motion-calm) .send-btn:not(:disabled):hover{filter:drop-shadow(0 0 5px #b5efff80)}
+body:not(.effects-off):not(.motion-calm) .call-link-btn:hover,
+body:not(.effects-off):not(.motion-calm) .mini-call-controls button:not(.mini-end-btn):hover{box-shadow:inset 0 0 0 1px #b5e6f67a,inset 0 0 10px #99d9f227}
+body:not(.effects-off):not(.motion-calm) .video-container:not(.focused):not(.speaking):not(.screen-share):hover .call-avatar-large{box-shadow:0 0 0 5px #b7ebfa2b,0 0 0 11px #b7ebfa12}
+}
+.effects-off .ocean-optics{display:none!important}
+.motion-calm .ocean-optics{opacity:.44}
+@media(prefers-reduced-motion:reduce){.ocean-optics{display:none!important}}
