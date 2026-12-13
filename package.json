@@ -1,6 +1,6 @@
 {
   "name": "bloop",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "description": "Bloop - Private Radmin VPN Messenger",
   "main": "main.js",
   "author": "Bloop Developer",
@@ -24,7 +24,8 @@
       "!node_modules/.cache/**/*",
       "!.git/**/*",
       "!.env",
-      "!.env.*"
+      "!.env.*",
+      "!Bloop-Download.cmd"
     ],
     "asarUnpack": [
       "node_modules/ws/**/*"

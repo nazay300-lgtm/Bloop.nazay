@@ -357,19 +357,12 @@
           <div id="settings-tab-friends" class="settings-pane"><div class="settings-section radmin-settings"><h3>Radmin VPN</h3><p id="network-state-label">Проверка адаптера…</p><p class="setting-explain">Все участники должны быть в одной закрытой сети Radmin и запустить Bloop.</p><button id="btn-find-friends" class="brutal-btn">Участники сети</button><details class="advanced-network"><summary>Диагностика</summary><p>Адаптер: <code id="network-local-address">—</code></p><p class="setting-explain">Если друзья не появляются, разреши Bloop в брандмауэре Windows для адаптера Radmin и проверь общую сеть.</p></details></div></div>
 <div id="settings-tab-updates" class="settings-pane updates-pane">
             <div class="updates-topline">
-              <div><span class="updates-eyebrow">ТЕКУЩАЯ ВЕРСИЯ</span><h2 id="updates-current-version">Загрузка…</h2><p id="updates-status" class="updates-status">Автоматическая проверка обновлений доступна в установленной версии.</p></div>
+              <div><span class="updates-eyebrow">ТЕКУЩАЯ ВЕРСИЯ</span><h2 id="updates-current-version">1.0</h2><p id="updates-status" class="updates-status">Автоматическая проверка обновлений доступна в установленной версии.</p></div>
               <div><button class="brutal-btn" id="btn-check-updates">ПРОВЕРИТЬ</button><button class="brutal-btn hidden" id="btn-install-update" style="display:none">УСТАНОВИТЬ</button></div>
             </div>
-            <div class="release-strip" id="release-strip" role="tablist" aria-label="История обновлений">
-              <button class="release-chip active" data-release="1.0.0-beta" role="tab" aria-selected="true"><span>1.0.0 Beta</span><small>Текущая</small></button>
-            </div>
-            <article class="release-details" id="release-details" aria-live="polite">
-              <div class="release-details-meta"><span class="release-tag">BETA</span><span>Первый публичный бета-релиз</span></div>
-              <h3>Bloop 1.0.0 Beta</h3>
-              <p>Базовая версия мессенджера для тестирования в локальной сети и общей VPN-сети.</p>
-              <ul><li>Чаты, контакты и группы.</li><li>Голосовые и видеозвонки, групповые звонки и демонстрация экрана.</li><li>Автоматическое обнаружение пользователей в локальной сети.</li><li>Подготовлена система проверки обновлений. Для публикации обновлений необходимо настроить репозиторий GitHub по инструкции.</li></ul>
-            </article>
-            <p class="updates-footnote">История релизов показывает заметные изменения приложения. Проверка обновлений работает в установленной сборке после настройки источника релизов.</p>
+            <div class="release-strip" id="release-strip" role="tablist" aria-label="Официальные релизы"></div>
+            <article class="release-details" id="release-details" aria-live="polite"></article>
+            <p class="updates-footnote">Первый официальный релиз. Обновления загружаются автоматически, когда доступна новая версия. Для работы чатов и звонков нужна общая сеть Radmin VPN.</p>
           </div>
 
           <div id="settings-tab-notifications" class="settings-pane"><h4>Запросы перезвонить</h4><div id="missed-calls-list" class="missed-calls-list"></div><div class="hidden">

@@ -59,3 +59,17 @@
 body[data-bloop-scene=call] #arctic-world{visibility:hidden}
 body[data-bloop-scene=call] #arctic-world *,body[data-bloop-scene=call] #arctic-world *:before,body[data-bloop-scene=call] #arctic-world *:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.water-current,.message-row{animation:none!important}}
+
+/* Official release: depth-separated water glints and clipped edge illumination.
+   The original geometry, water material and interface remain intact. */
+.water-shimmer{position:absolute;inset:0 -3% 0;pointer-events:none;background:url('glacial-shimmer.svg') center top/100% 100% no-repeat;opacity:.32;transform-origin:55% 0;animation:release-shimmer 9.7s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes release-shimmer{0%{transform:translate3d(-1.2%,-.8%,0) scale(1.015,1);opacity:.18}45%{opacity:.36}100%{transform:translate3d(1.4%,1.2%,0) scale(1.06,1.025);opacity:.27}}
+.water-current{animation-duration:19s;animation-direction:alternate-reverse;opacity:.25}
+.glacial-surface{animation-duration:19s}
+.ice-inner-light:before{background:radial-gradient(ellipse 15% 26% at 68% 20%,#d7f9ff36,transparent 79%),radial-gradient(ellipse 18% 31% at 70% 68%,#a5e9f52d,transparent 82%),linear-gradient(122deg,transparent 32%,#b8edf01a 42%,#d4f7fc1d 48%,transparent 58%);animation-duration:14s}
+.ice-edge-reflection{position:absolute;inset:0;pointer-events:none;mask-image:url('glacial-edge-light.svg');mask-size:100% 100%;mask-repeat:no-repeat;overflow:hidden;opacity:.65}
+.ice-edge-reflection:before{content:"";position:absolute;inset:-30% 0;background:linear-gradient(170deg,transparent 8%,#7ed4ef20 27%,#d9f9ffb0 35%,#8ed1e42c 45%,transparent 52%,#b9e8f580 70%,transparent 83%);animation:release-ice-edge 13s ease-in-out infinite alternate}
+@keyframes release-ice-edge{from{transform:translateY(-13%);opacity:.48}to{transform:translateY(15%);opacity:.95}}
+.effects-off .water-shimmer,.effects-off .ice-edge-reflection{display:none!important}
+.window-hidden .water-shimmer,.ambient-paused .water-shimmer,.window-hidden .ice-edge-reflection:before,.ambient-paused .ice-edge-reflection:before{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.water-shimmer,.ice-edge-reflection:before{animation:none!important}}

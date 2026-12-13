@@ -6,10 +6,10 @@
  if(!world)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const ice=world.querySelector('.glacial-ice');
- if(ice){const light=document.createElement('div');light.className='ice-inner-light';light.setAttribute('aria-hidden','true');ice.append(light);}
+ if(ice){const light=document.createElement('div');light.className='ice-inner-light';light.setAttribute('aria-hidden','true');ice.append(light);const edge=document.createElement('div');edge.className='ice-edge-reflection';edge.setAttribute('aria-hidden','true');ice.append(edge);}
  // Two independently drifting light layers. No cellular shader, no GPU dependency.
  const surface=world.querySelector('.glacial-surface');
- if(surface){const current=document.createElement('div');current.className='water-current';surface.append(current);}
+ if(surface){const current=document.createElement('div');current.className='water-current';surface.append(current);const shimmer=document.createElement('div');shimmer.className='water-shimmer';surface.append(shimmer);}
  const blocked=()=>reduced.matches||document.hidden||document.body.classList.contains('effects-off')||document.body.classList.contains('window-hidden');
  // Surface reflections only inside the hovered control. No tracking of empty background.
  const reflective='.contact-item,.group-contact-item,.radmin-person,.video-container,.find-direct,.create-direct,.brutal-btn,.call-ctrl-btn,.icon-btn,.send-btn';

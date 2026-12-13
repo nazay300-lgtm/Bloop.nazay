@@ -34,6 +34,7 @@ jobs:
           node --check frost-scenes.js
           node --check polish.js
           node --check motion.js
+          node scripts/test-release.cjs
           node scripts/test-call-layout.js
           npx electron scripts/test-electron-layout.cjs
           npx electron scripts/test-polish.cjs
@@ -68,10 +69,12 @@ jobs:
           foreach ($file in @($installer,$blockmap,'dist/latest.yml',$metadata)) {
             if (!(Test-Path $file)) { throw "Missing $file" }
           }
-          $assets = @($installer,$blockmap,'dist/latest.yml',$metadata) | Select-Object -Unique
+          $assets = @($installer,$blockmap,'dist/latest.yml',$metadata,'Bloop-Download.cmd') | Select-Object -Unique
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; increment version first." }
-          $args = @('release','create',$tag,'--repo',$env:GITHUB_REPOSITORY,'--target',$env:GITHUB_SHA,'--title',"Bloop $version",'--generate-notes')
+          $title = if ($version -eq '2.0.7') { 'Bloop 1.0 — First official release' } else { "Bloop $version" }
+          $args = @('release','create',$tag,'--repo',$env:GITHUB_REPOSITORY,'--target',$env:GITHUB_SHA,'--title',$title)
+          if ($version -eq '2.0.7') { $args += @('--notes','First official Bloop release. Download Bloop-Download.cmd or the Windows setup. Radmin VPN is required for peer discovery and communication. Internal updater build 2.0.7.') } else { $args += '--generate-notes' }
           if ($version.Contains('-')) { $args += '--prerelease' } else { $args += '--latest' }
           gh @args @assets
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

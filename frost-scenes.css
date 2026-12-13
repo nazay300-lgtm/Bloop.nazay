@@ -46,3 +46,6 @@
 .window-hidden #call-screen:before,.window-hidden #call-screen:after,.window-hidden .speaking .call-avatar-large,.ambient-paused #call-screen:before,.ambient-paused #call-screen:after,.ambient-paused .speaking .call-avatar-large{animation-play-state:paused!important}
 .effects-off .speaking .call-avatar-large{animation:none!important}
 @media(prefers-reduced-motion:reduce){#call-screen:before,#call-screen:after,.speaking .call-avatar-large{animation:none!important}}
+
+/* Water highlight in the independent call scene, layered with the existing reflections. */
+#call-screen:before{background-image:url('glacial-shimmer.svg'),url('glacial-water.svg');background-position:52% 0,center top;background-size:108% 37%,100% 44%;background-repeat:no-repeat;opacity:.50}
