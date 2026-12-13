@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from './worker.mjs';
+const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+const env={DB:{prepare(s){return {bind(...a){const stmt=sql.prepare(s);return {async first(){return stmt.get(...a)},async all(){return {results:stmt.all(...a)}},async run(){return {meta:{changes:Number(stmt.run(...a).changes)}}}}}}}}};
+async function call(path,body={},token=''){const r=await worker.fetch(new Request('https://test.invalid'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)}),env);return {status:r.status,...await r.json()}}
+const t1='a'.repeat(64),t2='b'.repeat(64),t3='c'.repeat(64);
+const a=await call('/register',{username:'Denis',display:'Денис',token:t1}),b=await call('/register',{username:'north',token:t2});
+assert.equal(a.status,201);assert.equal(b.status,201);assert.equal((await call('/register',{username:'denis',token:t3})).status,409);
+assert.equal((await call('/search',{username:'@NORTH'},t1)).user.code,b.user.code);assert.equal((await call('/search',{username:'north'})).status,401);
+assert.equal((await call('/send',{to:b.user.code,kind:'callback',data:{}},t1)).status,403);
+assert.equal((await call('/friend/request',{code:b.user.code},t1)).state,'pending');
+assert.equal((await call('/sync',{},t2)).incoming[0].username,'denis');
+assert.equal((await call('/friend/respond',{code:a.user.code,action:'accept'},t2)).ok,true);
+assert.equal((await call('/sync',{},t1)).friends[0].username,'north');
+assert.equal((await call('/send',{to:b.user.code,kind:'signal',data:{type:'offer',sdp:{type:'offer',sdp:'fake'},from:'spoof'}},t1)).ok,true);
+assert.equal((await call('/send',{to:b.user.code,kind:'callback',data:{}},t1)).ok,true);
+const inbox=(await call('/sync',{},t2)).inbox;assert.equal(inbox.length,2);assert.equal(inbox.find(x=>x.kind==='signal').body.from,a.user.code);
+await call('/ack',{ids:inbox.map(x=>x.id)},t1);assert.equal((await call('/sync',{},t2)).inbox.length,2);
+await call('/ack',{ids:inbox.map(x=>x.id)},t2);assert.equal((await call('/sync',{},t2)).inbox.length,0);
+console.log('Cloud directory, requests, authorization and offline inbox tests OK');
