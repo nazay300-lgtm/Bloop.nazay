@@ -373,7 +373,7 @@
             <p class="updates-footnote">История релизов показывает заметные изменения приложения. Проверка обновлений работает в установленной сборке после настройки источника релизов.</p>
           </div>
 
-          <div id="settings-tab-notifications" class="settings-pane"><h4>Запросы перезвонить</h4><div id="missed-calls-list" class="missed-calls-list"></div><h4>Запросы в друзья</h4>
+          <div id="settings-tab-notifications" class="settings-pane"><h4>Запросы перезвонить</h4><div id="missed-calls-list" class="missed-calls-list"></div><h4>Запросы в друзья</h4><div id="cloud-requests"></div>
             <div id="friend-requests-list" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
         </div>
@@ -419,7 +419,7 @@
         </div>
       </div>
       
-      <div class="profile-bottom"><span id="profile-storage-note">Профиль хранится на этом устройстве</span><button class="subtle-delete-btn" id="btn-profile-delete-account">Сбросить профиль</button></div>
+      <div class="cloud-profile-actions"><button id="cloud-profile-account" class="brutal-btn cancel">Сетевой аккаунт</button><button id="cloud-recovery-copy" class="network-copy hidden">Копировать ключ восстановления</button></div><div class="profile-bottom"><span id="profile-storage-note">Профиль хранится на этом устройстве</span><button class="subtle-delete-btn" id="btn-profile-delete-account">Сбросить профиль</button></div>
     </div>
   </div>
 
@@ -452,7 +452,9 @@
   <div class="modal-overlay" id="find-user-modal">
     <div class="modal-content" style="height: auto;">
       <button class="close-modal-btn" data-close="find-user-modal" style="left: 15px;">×</button>
-      <h3 style="margin-top:10px;">НАЙТИ ДРУЗЕЙ</h3>
+      <h3 style="margin-top:10px;">Найти друга</h3>
+      <div id="cloud-directory"><div class="cloud-search-row"><input id="cloud-query" placeholder="@username" maxlength="25" autocomplete="off" spellcheck="false" aria-label="Юзернейм"><button id="cloud-search" class="brutal-btn">Найти</button></div><div id="cloud-search-result" class="cloud-result" aria-live="polite"></div><button id="cloud-open-account" class="brutal-btn cancel">Создать сетевой аккаунт / войти</button><p id="cloud-find-status" class="setting-explain"></p></div>
+      <details class="advanced-network"><summary>Старый способ: код и локальная сеть</summary>
       <div class="friend-search-intro"><p>Скопируй свой адрес или вставь адрес друга.</p><div class="my-code-box"><span>Твой код</span><code id="find-my-code"></code><button class="network-copy" id="find-copy-code">Копировать</button></div><div class="code-search-row"><input id="internet-friend-code" placeholder="@имя#BLOOP-… или код" autocomplete="off" spellcheck="false"><button class="brutal-btn" id="internet-add">Добавить</button></div><p id="internet-add-status" class="search-status" role="status"></p></div><details class="advanced-network"><summary>Люди в локальной сети (резерв)</summary>
       <input id="nearby-search" type="text" placeholder="Имя или код в локальной сети" autocomplete="off" style="width:100%;margin-bottom:12px">
       <div id="nearby-users-list" style="max-height:220px;overflow:auto;margin-bottom:14px"><p style="color:#8ca2b3">Поиск устройств в локальной сети…</p></div>
@@ -461,7 +463,7 @@
       <div class="input-group"><label>IP-АДРЕС ХОСТА</label><input type="text" id="find-ip" placeholder="Например: 192.168.1.5"></div>
       <div class="input-group"><label>ФРЕНД-КОД ХОСТА</label><input type="text" id="find-friend-code" placeholder="BLOOP-XXXX-YYYY"></div>
       <div class="modal-actions"><button class="brutal-btn" id="btn-do-find">ПОДКЛЮЧИТЬСЯ ПО IP</button></div>
-      </details>
+      </details></details>
     </div>
   </div>
 
@@ -499,8 +501,9 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="cloud-account-modal"><div class="modal-content small"><button class="close-modal-btn" data-close="cloud-account-modal">×</button><h3>Сетевой аккаунт</h3><p class="setting-explain">Уникальный @юзернейм. Имя на аватарке можно менять отдельно.</p><div class="input-group"><label>Юзернейм</label><input id="cloud-username" maxlength="24" placeholder="username" spellcheck="false" autocomplete="off"></div><button id="cloud-register" class="brutal-btn full-width">Зарегистрировать</button><details class="advanced-network"><summary>Войти с ключом восстановления</summary><input id="cloud-login-token" type="password" placeholder="64 символа ключа" autocomplete="off"><button id="cloud-login" class="brutal-btn cancel">Войти</button></details><p id="cloud-account-status" class="setting-explain" role="status"></p></div></div>
   <script src="intro.js"></script>
   <script src="internet.js"></script>
-  <script src="renderer.js"></script><script src="dev.js"></script>
+  <script src="renderer.js"></script><script src="dev.js"></script><script src="cloud/config.js"></script><script src="cloud/client.js"></script>
 </body>
 </html>

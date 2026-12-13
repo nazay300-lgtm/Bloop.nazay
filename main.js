@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, desktopCapturer, Menu, Tray, nativeImage, Notification, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, session, desktopCapturer, Menu, Tray, nativeImage, Notification, dialog, safeStorage } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -225,6 +225,9 @@ app.whenReady().then(() => {
   createWindow();
 
   ipcMain.handle('get-app-version', () => app.getVersion());
+  const vaultPath=path.join(app.getPath('userData'),'cloud-account.bin');
+  ipcMain.handle('cloud-vault-read',()=>{if(!fs.existsSync(vaultPath))return null;if(!safeStorage.isEncryptionAvailable())throw Error('Хранилище Windows недоступно');return JSON.parse(safeStorage.decryptString(fs.readFileSync(vaultPath)))});
+  ipcMain.handle('cloud-vault-write',(_,v)=>{if(!safeStorage.isEncryptionAvailable())throw Error('Хранилище Windows недоступно');if(!v||! /^[a-f0-9]{64}$/.test(v.token)||! /^[a-z0-9_]{3,24}$/.test(v.username))throw Error('Некорректные данные аккаунта');fs.writeFileSync(vaultPath,safeStorage.encryptString(JSON.stringify({username:v.username,token:v.token})));return true});
   const startupArgs=['--background'];
   const startup=()=>process.platform==='win32'&&app.isPackaged?app.getLoginItemSettings({args:startupArgs}).openAtLogin:false;
   ipcMain.handle('get-background-settings',()=>({keep:keepBackground,available:!!tray,startup:startup(),canStartup:process.platform==='win32'&&app.isPackaged}));

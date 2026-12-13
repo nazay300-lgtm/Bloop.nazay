@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('api', {
   notify:(title,body)=>ipcRenderer.send('bloop-notification',{title,body}),
   onWindowVisible:cb=>ipcRenderer.on('window-visible',(_,v)=>cb(v)),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  cloudVaultRead:()=>ipcRenderer.invoke('cloud-vault-read'),
+  cloudVaultWrite:v=>ipcRenderer.invoke('cloud-vault-write',v),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   onUpdateStatus: (cb) => ipcRenderer.on('update-status', (e, data) => cb(data)),

@@ -50,10 +50,11 @@ export default {
     const [a,b]=pair(user.code,found.code);const rel=await q('SELECT state,requested_by FROM friendships WHERE a=? AND b=?',a,b).first();
     return json({user:publicUser(found),relationship:found.code===user.code?'self':rel?.state==='accepted'?'friend':rel?.state==='pending'?(rel.requested_by===user.code?'sent':'incoming'):'none'});
    }
-   if(path==='/friend/request'||path==='/friend/respond'){
+   if(path==='/friend/request'||path==='/friend/respond'||path==='/friend/remove'){
     const target=String(body.code||'');if(!CODE.test(target)||target===user.code)return fail('Некорректный пользователь');
     if(!await q('SELECT code FROM users WHERE code=?',target).first())return fail('Пользователь не найден',404);
     const [a,b]=pair(user.code,target);
+    if(path==='/friend/remove'){await q('DELETE FROM friendships WHERE a=? AND b=?',a,b).run();return json({ok:true})}
     if(path==='/friend/request'){
      const count=await q('SELECT COUNT(*) AS n FROM friendships WHERE requested_by=? AND state=?',user.code,'pending').first();if(count.n>=50)return fail('Слишком много ожидающих запросов',429);
      await q("INSERT INTO friendships(a,b,requested_by,state,updated) VALUES(?,?,?,'pending',?) ON CONFLICT(a,b) DO NOTHING",a,b,user.code,now).run();

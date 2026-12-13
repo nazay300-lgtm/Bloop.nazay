@@ -137,6 +137,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderActiveTab();
   setupNetworkListeners();
   startInternet();
+  Cloud.init();
   publishDiscoveryProfile();
   setInterval(publishDiscoveryProfile, 5000);
   setInterval(()=>{if(appState.user.isRegistered){reconnectKnownFriends();flushAllOutbox();for(const p of peers.values())flushCallbacks(p);}},18000);
@@ -276,6 +277,7 @@ function internetState(state){
 function setFindStatus(msg){if($('internet-add-status'))$('internet-add-status').textContent=msg}
 function startInternet(){
  if(!appState.user.isRegistered)return;
+ if(appState.user.cloudUsername){Internet.setEnabled(false);return}
  Internet.setEnabled(localStorage.getItem('bloop_internet')!=='off');
  Internet.start(appState.user.friendCode,{state:internetState,signal:receiveSignal,unavailable:route=>{
  const peer=peers.get(route);if(peer&&!peer.inCall&&peer.dataChannel?.readyState!=='open')closePeer(route);
@@ -284,6 +286,7 @@ function startInternet(){
  }});
 }
 function preferredRoute(c){
+ if(c?.cloud)return c.cloudRemoved?null:Internet.routeFor(c.friendCode);
  if(c?.ip&&peers.get(c.ip)?.dataChannel?.readyState==='open')return c.ip;
  const online=Internet.routeFor(c?.friendCode);
  if(online&&peers.get(online)?.dataChannel?.readyState==='open')return online;
@@ -294,10 +297,11 @@ function preferredRoute(c){
  if(Internet.enabled&&online)return online;
  return c?.ip&&!Internet.codeFor(c.ip)?c.ip:null;
 }
-function signalSend(route,msg){if(Internet.codeFor(route))return Internet.send(route,safeParse(msg));window.api.sendWsMessage(route,msg);return true}
+function signalSend(route,msg){if(Internet.codeFor(route)){const code=Internet.codeFor(route);if(Cloud.isFriend(code))return Cloud.signal(code,safeParse(msg));return Internet.send(route,safeParse(msg));}window.api.sendWsMessage(route,msg);return true}
 async function connectRoute(route){
  if(!Internet.codeFor(route))return window.api.connectToPeer(route);
- if(!await Internet.waitReady())return {error:'Интернет-поиск недоступен. Попробуй снова или используй LAN.'};
+ if(Cloud.isFriend(Internet.codeFor(route))){if(!Cloud.ready)return {error:'Сетевой аккаунт недоступен'};}
+ else if(!await Internet.waitReady())return {error:'Интернет-поиск недоступен. Попробуй снова или используй LAN.'};
  let peer=getOrCreatePeer(route);
  if(peer.dataChannel?.readyState==='open')return {already:true};
  if(peer.negotiationStarted&&Date.now()-(peer.startedAt||0)<15000)return {already:true};
@@ -314,9 +318,10 @@ function reconnectKnownFriends(){
  const candidates=appState.contacts.filter(c=>{const route=c.type==='peer'&&preferredRoute(c);return route&&peers.get(route)?.dataChannel?.readyState!=='open'&&Date.now()-(connectionAttempts.get(c.friendCode)||0)>45000});
  for(const c of candidates.slice(0,3)){connectionAttempts.set(c.friendCode,Date.now());ensureContactConnected(c,null,true)}
 }
-function publicAddress(user){const name=String(user.nickname||user.name||'Bloop').trim().replace(/[#\r\n]/g,'').slice(0,32);return '@'+name+'#'+user.friendCode}
-function queueCallback(contact){
+function publicAddress(user){if(user.cloudUsername)return '@'+user.cloudUsername;const name=String(user.nickname||user.name||'Bloop').trim().replace(/[#\r\n]/g,'').slice(0,32);return '@'+name+'#'+user.friendCode}
+async function queueCallback(contact){
   if(!contact?.friendCode)return;
+  if(contact.cloud&&Cloud.ready){try{await Cloud.call('/send',{to:contact.friendCode,kind:'callback',data:{}});return showToast('Запрос перезвонить сохранён на сервере')}catch{}}
   const now=Date.now();appState.callbackOutbox=appState.callbackOutbox.filter(x=>now-x.at<7*86400000);
   if(!appState.callbackOutbox.some(x=>x.to===contact.friendCode&&now-x.at<60000)){
     appState.callbackOutbox.push({id:crypto.randomUUID(),to:contact.friendCode,at:now});
@@ -408,7 +413,9 @@ function setupNetworkListeners() {
   window.api.onWsError(({ip,msg})=>showToast((ip||'Сеть')+': '+msg));
   window.api.onWsDisconnected(({ip})=>{const p=peers.get(ip);if(p){if(p.inCall)removeParticipantFromCall(p);closePeer(ip)}renderActiveTab()});
 }
-async function receiveSignal({ip,msg}){
+async function receiveSignal({ip,msg,cloud=false}){
+    const code=Internet.codeFor(ip);
+    if(code&&Cloud.isFriend(code)&&!cloud)return;
     const data = safeParse(msg);
     if (!data) return;
     const remoteCode=Internet.codeFor(ip);
@@ -626,6 +633,8 @@ function groupMemberContact(code) {
 function safeAvatar(v){return typeof v==='string'&&v.length<=700000&&/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v)?v:defaultAvatar}
 async function handleChannelMessage(peer, data) {
   if(!data||typeof data.type!=='string')return;
+  const claimed=data.friendCode||data.from||peer.friendCode;
+  if(Cloud.isFriend(claimed)&&peer.ip!==Internet.routeFor(claimed))return;
   const code=Internet.codeFor(peer.ip);
   if(code){
     if((data.friendCode&&data.friendCode!==code)||(data.from&&data.from!==code)||(data.fromCode&&data.fromCode!==code))return;
@@ -1996,7 +2005,7 @@ function saveStateToStorage() {
 
 function updateProfileUI() {
   if ($('main-player-name')) $('main-player-name').textContent = appState.user.nickname || 'Профиль';
-  if($('arctic-local-code'))$('arctic-local-code').textContent='@'+(appState.user.nickname||'Bloop');
+  if($('arctic-local-code'))$('arctic-local-code').textContent='@'+(appState.user.cloudUsername||appState.user.nickname||'Bloop');
   if ($('main-player-avatar')) $('main-player-avatar').innerHTML = `<img src="${appState.user.avatar || defaultAvatar}">`;
   renderFriendRequests();
 }
@@ -2090,7 +2099,7 @@ function switchSettingsTab(tabId) {
 }
 
 function openUserProfile() {
-  $('profile-public-address').textContent=publicAddress(appState.user);$('profile-copy-address').onclick=()=>{window.api?.writeClipboard(publicAddress(appState.user));showToast('Адрес скопирован')};$('profile-storage-note').textContent='Локальный профиль · без облачной регистрации';
+  $('profile-public-address').textContent=publicAddress(appState.user);$('profile-copy-address').onclick=()=>{window.api?.writeClipboard(publicAddress(appState.user));showToast('Адрес скопирован')};$('profile-storage-note').textContent=appState.user.cloudUsername?'Сетевой аккаунт':'Локальный профиль';$('cloud-profile-account').classList.remove('hidden');$('cloud-recovery-copy').classList.toggle('hidden',!Cloud.ready);
   $('profile-nickname').textContent = appState.user.nickname || 'Гость';
   $('profile-description').textContent = appState.user.desc || 'Описание отсутствует';
 
@@ -2145,7 +2154,7 @@ function openUserProfile() {
 
 function openContactProfile(contact) {
   if (!contact) return;
-  $('profile-public-address').textContent=publicAddress(contact);$('profile-copy-address').onclick=()=>{window.api?.writeClipboard(publicAddress(contact));showToast('Адрес скопирован')};$('profile-storage-note').textContent=contactStatus(contact).label;
+  $('profile-public-address').textContent=publicAddress(contact);$('profile-copy-address').onclick=()=>{window.api?.writeClipboard(publicAddress(contact));showToast('Адрес скопирован')};$('profile-storage-note').textContent=contactStatus(contact).label;$('cloud-profile-account').classList.add('hidden');$('cloud-recovery-copy').classList.add('hidden');
 
   $('profile-nickname').textContent = contact.name || 'Собеседник';
   $('profile-description').textContent = contact.desc || 'Описание отсутствует';
@@ -2190,8 +2199,8 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
-  setupDevUI();
-  const find=()=>{renderNearbyUsers();$('find-my-code').textContent=publicAddress(appState.user);openModal('find-user-modal');setTimeout(()=>$('internet-friend-code')?.focus(),80)};
+  setupDevUI();Cloud.setupUI();
+  const find=()=>{Cloud.refreshUI();renderNearbyUsers();$('find-my-code').textContent=publicAddress(appState.user);openModal('find-user-modal');setTimeout(()=>$('internet-friend-code')?.focus(),80)};
   const copy=()=>{window.api?.writeClipboard(publicAddress(appState.user));showToast('Адрес профиля скопирован')};
   $('share-my-code').onclick=copy;$('find-copy-code').onclick=copy;$('internet-add').onclick=addByInternetCode;$('internet-friend-code').onkeydown=e=>{if(e.key==='Enter'&&!$('internet-add').disabled)addByInternetCode()};
   $('contact-filter').oninput=renderActiveTab;
@@ -2287,7 +2296,7 @@ function setupEventListeners() {
 
   if ($('btn-profile-delete-account')) $('btn-profile-delete-account').onclick = async () => {
     const confirmed = await showCustomConfirm('Вы уверены, что хотите удалить аккаунт? Все данные будут стёрты безвозвратно.');
-    if (confirmed) hardReset();
+    if(confirmed){if(appState.user.cloudUsername)return showToast('Сетевой аккаунт не удалён. Удаление пока не реализовано.');hardReset();}
   };
 
   if ($('btn-chat-settings')) $('btn-chat-settings').onclick = () => openModal('chat-wallpaper-modal');
@@ -2668,8 +2677,9 @@ function showDeleteMessageMenu(msg, contact, x, y) {
   menu.style.top = Math.min(y, window.innerHeight - 90) + 'px';
   menu.classList.remove('hidden');
 }
-function removeFriend(contact) {
-  if (!contact) return;
+async function removeFriend(contact) {
+  if(!contact)return;
+  if(contact.cloud){try{await Cloud.call('/friend/remove',{code:contact.friendCode})}catch(e){return showToast(e.message)}closePeer(Internet.routeFor(contact.friendCode));}
   const idx = appState.contacts.findIndex(c => c.id === contact.id);
   if (idx === -1) return;
   const name = contact.name;
@@ -2830,6 +2840,7 @@ function renderActiveTab() {
 function contactStatus(c) {
   const peer=c?.ip && peers.get(c.ip);
   if(peer?.dataChannel?.readyState==='open') return {label:'Подключён',state:'connected'};
+  if(c?.cloud)return {label:c.cloudRemoved?'Не в друзьях':c.cloudOnline?'В сети':'Не в сети',state:!c.cloudRemoved&&c.cloudOnline?'nearby':'offline'};
   if(c && nearbyUsers.has(c.friendCode)) return {label:'В сети',state:'nearby'};
   return {label:'Не обнаружен',state:'offline'};
 }
@@ -3017,7 +3028,7 @@ function acceptFriendRequest(index) {
   showToast('Запрос принят!');
 }
 function renderFriendRequests() {
-  renderMissedCalls();
+  renderMissedCalls();Cloud.renderRequests();
   const list = $('friend-requests-list');
   if (!list) return;
   list.innerHTML = '';
@@ -3055,7 +3066,7 @@ function renderFriendRequests() {
 function updateNotifBadge() {
   const badge = $('notif-badge');
   if (!badge) return;
-  const count=appState.incomingRequests.length+(appState.missedCalls||[]).filter(x=>!x.read).length;
+  const count=appState.incomingRequests.length+(appState.missedCalls||[]).filter(x=>!x.read).length+Cloud.incomingCount;
   if (count > 0) {
     badge.textContent = count;
     badge.classList.remove('hidden');

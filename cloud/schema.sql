@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS friendships (
  a TEXT NOT NULL REFERENCES users(code), b TEXT NOT NULL REFERENCES users(code), requested_by TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('pending','accepted','declined')), updated INTEGER NOT NULL, PRIMARY KEY(a,b)
 );
 CREATE INDEX IF NOT EXISTS friendships_b ON friendships(b,state);
+CREATE INDEX IF NOT EXISTS friendships_requester ON friendships(requested_by,state);
 CREATE TABLE IF NOT EXISTS inbox (
  id TEXT PRIMARY KEY, sender TEXT NOT NULL REFERENCES users(code), recipient TEXT NOT NULL REFERENCES users(code), kind TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL
 );
