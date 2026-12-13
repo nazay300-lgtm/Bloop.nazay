@@ -1,0 +1,31 @@
+name: Bloop live wallpaper prototype
+on:
+  push:
+    branches: [wallpaper-live]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Check engine and actual renderer
+        run: |
+          node --check live/live-engine.js
+          node --check live/integration.js
+          node --check living-water.js
+          npx electron scripts/test-live.cjs
+          npx electron scripts/test-depth.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Bloop-live-prototype
+          path: build/ui-preview/*.png
+          if-no-files-found: warn

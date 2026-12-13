@@ -1,0 +1,9 @@
+/* Hide the cropped legacy materials only after the full artwork decodes. */
+#arctic-world.wallpaper-ready>.abyss-depth,#arctic-world.wallpaper-ready>.glacial-surface,#arctic-world.wallpaper-ready>.glacial-floor,#arctic-world.wallpaper-ready>.glacial-rays,#arctic-world.wallpaper-ready>.glacial-ice,#arctic-world.wallpaper-ready>.glacial-dust,#arctic-world.wallpaper-ready>.abyss-bubbles,#arctic-world.wallpaper-ready>.living-caustics{display:none!important}
+body.wallpaper-main-ready .glacier-sidebar{background:linear-gradient(90deg,#04283caa,#062b3d77 72%,transparent)!important;border:0!important;box-shadow:none!important}
+body.wallpaper-main-ready .chat-header-cloud{background:linear-gradient(145deg,#16465b96,#08283ce0);border-color:#b0deec43}
+body.wallpaper-main-ready .message-bubble{background:linear-gradient(145deg,#46819bb0,#174158df)}
+body.wallpaper-main-ready .user-bubble{background:linear-gradient(145deg,#5188a3cb,#24546edc)}
+body.wallpaper-main-ready .input-pill{background:linear-gradient(145deg,#32677eaa,#0a2e43ed)}
+body[data-depth-mood=night] .bloop-live-layer{filter:brightness(.68)}
+body[data-depth-mood=polar] .bloop-live-layer{filter:hue-rotate(12deg)}

@@ -11,6 +11,8 @@ async function run(){
  fs.writeFileSync(fixture,fs.readFileSync(path.join(root,'index.html'),'utf8').replace('<script src="intro.js"></script>',seed+'<script src="intro.js"></script>'));
  const win=new BrowserWindow({show:false,width:1280,height:720,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
  await win.loadFile(fixture);
+ win.showInactive();
+ const art=await win.webContents.executeJavaScript(`(async()=>{for(let i=0;i<100;i++){if(document.body.classList.contains('wallpaper-main-ready'))return true;await new Promise(r=>setTimeout(r,50))}return false})()`);assert(art,'Full-frame live artwork must load in actual Bloop');
  // Capture the actual UI, with a local fixture rather than personal user data.
  win.setContentSize(1600,900);await win.webContents.executeJavaScript("(async()=>{await new Promise(r=>setTimeout(r,150));switchChat('a')})()");await capture(win,'main');
  await win.webContents.executeJavaScript("(async()=>{startDevCall();await new Promise(r=>setTimeout(r,150));toggleDevShare()})()");await capture(win,'call');

@@ -52,13 +52,14 @@
   if(canvas.parentElement!==scene){canvas.parentElement?.classList.remove('live-water-ready');scene.append(canvas);resize()}
   return scene;
  }
+ const gpuBlocked=()=>blocked()||(document.body.classList.contains('wallpaper-main-ready')&&document.body.dataset.bloopScene!=='call');
  function tick(now){
-  raf=0;if(blocked()||!initialized)return stop();
+  raf=0;if(gpuBlocked()||!initialized)return stop();
   const pace=document.body.dataset.depthMotion==='eco'?110:document.body.dataset.depthMotion==='rich'?30:45;
   if(!last||now-last>=pace){const dt=last?Math.min(.15,(now-last)/1000):.045;t+=dt;last=now;gl.uniform2f(res,canvas.width,canvas.height);gl.uniform1f(clock,t);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);frames++;canvas.parentElement?.classList.add('live-water-ready');if(frames===1)world.dataset.waterRendered='true'}
   raf=requestAnimationFrame(tick)
  }
- function sync(){place();if(blocked()){stop();canvas.parentElement?.classList.remove('live-water-ready');return}if(!init())return;resize();if(!raf){last=0;world.dataset.waterRunning='true';raf=requestAnimationFrame(tick)}}
+ function sync(){place();if(gpuBlocked()){stop();canvas.parentElement?.classList.remove('live-water-ready');return}if(!init())return;resize();if(!raf){last=0;world.dataset.waterRunning='true';raf=requestAnimationFrame(tick)}}
  source.addEventListener('load',sync);source.addEventListener('error',()=>{failed=true;stop()});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop();initialized=false;failed=true;canvas.parentElement?.classList.remove('live-water-ready')});
  canvas.addEventListener('webglcontextrestored',()=>{failed=false;initialized=false;frames=0;sync()});
