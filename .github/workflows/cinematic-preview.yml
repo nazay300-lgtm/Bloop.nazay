@@ -22,12 +22,16 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
-          blender --version
+          sudo apt-get install -y ffmpeg libgl1 libx11-6 libxi6 libxrender1 libxfixes3 libxxf86vm1
+          curl -fL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xJf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          echo /tmp/blender >> "$GITHUB_PATH"
+          /tmp/blender/blender --version
       - name: Check Python syntax
         run: python3 -m py_compile cinematic/render_scene.py
       - name: Render actual scene in Cycles
-        run: blender -b -t 4 --python-exit-code 1 -P cinematic/render_scene.py -- --scene ${{ matrix.scene }} --out cinematic/output --width 960 --samples 24 --frames 1
+        run: blender -b -t 4 --python-exit-code 1 -P cinematic/render_scene.py -- --scene ${{ matrix.scene }} --out cinematic/output --width 1280 --samples 96 --frames 1
       - uses: actions/upload-artifact@v4
         with:
           name: Bloop-${{ matrix.scene }}-3D-preview

@@ -21,7 +21,8 @@ s.cycles.use_denoising=True
 # Distro Blender may be built without OpenImageDenoise; use a higher-sample fallback.
 s.cycles.max_bounces=8
 s.cycles.transmission_bounces=4
-s.cycles.volume_bounces=1
+s.cycles.volume_bounces=2
+s.cycles.adaptive_threshold=.045
 s.render.resolution_x=a.width
 s.render.resolution_y=round(a.width*9/16)
 s.render.resolution_percentage=100
@@ -56,7 +57,7 @@ def ice_material():
     m,n,l=mat('Glacial blue ice | layered fractures')
     out=n.new('ShaderNodeOutputMaterial')
     bs=n.new('ShaderNodeBsdfPrincipled')
-    socket(bs,'IOR',1.31);socket(bs,'Transmission Weight',.46)
+    socket(bs,'IOR',1.31);socket(bs,'Transmission Weight',.28)
     socket(bs,'Coat Weight',.21);socket(bs,'Coat Roughness',.14)
     coord=n.new('ShaderNodeTexCoord').outputs['Object']
     broad=tex(n,l,coord,.7,5)
@@ -64,10 +65,10 @@ def ice_material():
     mapping=n.new('ShaderNodeVectorMath');mapping.operation='MULTIPLY';l.new(coord,mapping.inputs[0]);mapping.inputs[1].default_value=(1.1,1.7,.52)
     vor=n.new('ShaderNodeTexVoronoi');vor.feature='DISTANCE_TO_EDGE';socket(vor,'Scale',2.8);l.new(mapping.outputs[0],vor.inputs['Vector'])
     cracks=ramp(n,l,vor.outputs['Distance'],[(0,(.80,.94,1,1)),(.022,(.46,.72,.85,1)),(.067,(.04,.12,.17,1)),(.14,(0,0,0,1))])
-    mix=n.new('ShaderNodeMixRGB');mix.blend_type='SCREEN';mix.inputs[0].default_value=.42;l.new(col,mix.inputs[1]);l.new(cracks,mix.inputs[2]);l.new(mix.outputs[0],bs.inputs['Base Color'])
+    mix=n.new('ShaderNodeMixRGB');mix.blend_type='SCREEN';mix.inputs[0].default_value=.13;l.new(col,mix.inputs[1]);l.new(cracks,mix.inputs[2]);l.new(mix.outputs[0],bs.inputs['Base Color'])
     fine=tex(n,l,coord,13,4)
     rough=ramp(n,l,fine.outputs['Fac'],[(.15,(.12,.12,.12,1)),(.85,(.40,.40,.40,1))]);l.new(rough,bs.inputs['Roughness'])
-    bump=n.new('ShaderNodeBump');socket(bump,'Strength',.26);socket(bump,'Distance',.14);l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
+    bump=n.new('ShaderNodeBump');socket(bump,'Strength',.32);socket(bump,'Distance',.20);l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs[0],bs.inputs['Normal'])
     l.new(bs.outputs[0],out.inputs['Surface'])
     absorb=n.new('ShaderNodeVolumeAbsorption');socket(absorb,'Color',(.22,.67,.83,1));socket(absorb,'Density',.21);l.new(absorb.outputs[0],out.inputs['Volume'])
     return m
@@ -105,7 +106,7 @@ def wall(name,side='left',edge=-2.65,ybase=-.4,zlow=-5.0,zhigh=5.0,seed=1):
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT');ob.select_set(False)
     for p in me.polygons:p.use_smooth=True
     return ob
-wall('Primary iceberg',edge=-2.9 if a.scene=='chat' else -3.9,seed=4)
+wall('Primary iceberg',edge=-3.4 if a.scene=='chat' else -4.6,seed=4)
 if a.scene=='call':wall('Far cave wall',side='right',edge=-5.4,ybase=1.6,seed=11)
 # The visible water is a real deforming mesh above the camera, with a reflective underside.
 m,n,l=mat('Undulating water surface')
@@ -121,12 +122,12 @@ water=bpy.data.objects.new('Water surface',me);s.collection.objects.link(water);
 for p in me.polygons:p.use_smooth=True
 # A luminous water-surface canopy above the refracting mesh.
 m,n,l=mat('Skylight canopy')
-out=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');socket(e,'Color',(.38,.74,.92,1));socket(e,'Strength',1.5);l.new(e.outputs[0],out.inputs['Surface'])
+out=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');coord=n.new('ShaderNodeTexCoord').outputs['Object'];cloud=tex(n,l,coord,.48,4);col=ramp(n,l,cloud.outputs['Fac'],[(.20,(.018,.12,.23,1)),(.48,(.08,.34,.49,1)),(.72,(.50,.85,1,1)),(.86,(.95,1,1,1))]);l.new(col,e.inputs['Color']);socket(e,'Strength',1.1);l.new(e.outputs[0],out.inputs['Surface'])
 bpy.ops.mesh.primitive_plane_add(size=100,location=(0,20,3.9));bpy.context.object.name='Soft sky above water';bpy.context.object.data.materials.append(m)
 # Physically scattered beams in an actual participating medium.
 m,n,l=mat('Ocean volume')
 out=n.new('ShaderNodeOutputMaterial');vol=n.new('ShaderNodeVolumePrincipled')
-socket(vol,'Color',(.20,.47,.62,1));socket(vol,'Density',.030);socket(vol,'Anisotropy',.60)
+socket(vol,'Color',(.20,.47,.62,1));socket(vol,'Density',.014);socket(vol,'Anisotropy',.35)
 l.new(vol.outputs['Volume'],out.inputs['Volume'])
 bpy.ops.mesh.primitive_cube_add(size=2,location=(0,15,-1));ob=bpy.context.object;ob.name='Water volume';ob.scale=(28,36,4.15);ob.data.materials.append(m)
 def light(name,kind,loc,target,energy,color,size=4):
@@ -134,20 +135,21 @@ def light(name,kind,loc,target,energy,color,size=4):
     if kind=='AREA':d.shape='DISK';d.size=size
     if kind=='SPOT':d.spot_size=size;d.spot_blend=.72;d.shadow_soft_size=.25
     o=bpy.data.objects.new(name,d);s.collection.objects.link(o);o.location=loc;aim(o,target);return o
-light('Ice rim','AREA',(0,0,2.8),(-4,.5,0),1550,(.56,.87,1),4)
-light('Deep fill','AREA',(-.1,-5,1),(-3.8,1,0),310,(.35,.64,.87),5)
+light('Ice rim','AREA',(0,-1,3.8),(-4,.5,0),850,(.56,.87,1),5)
+light('Deep fill','AREA',(-.1,-5,1),(-3.8,1,0),460,(.35,.64,.87),7)
 beams=[]
 for i in range(4):
-    x=.7+i*.93;y=3+i*1.1
-    o=light('Refracted sun '+str(i),'SPOT',(x,y,3.0),(x-1.6,y+1.2,-4),2200+350*i,(.61,.88,1),.24+i*.033)
-    beams.append((o,2200+350*i))
+    x=.5+i*1.65;y=-3.0+i*.55
+    o=light('Refracted sun '+str(i),'SPOT',(x,y,3.10),(x-1.6,y+2.0,-4),520+100*i,(.61,.88,1),.36+i*.045)
+    if hasattr(o,'visible_camera'):o.visible_camera=False
+    beams.append((o,520+100*i))
 bpy.ops.object.camera_add(location=(0,-11,0.05));cam=bpy.context.object;cam.name='Locked interface camera';cam.data.lens=34;aim(cam,(0,2,.65));s.camera=cam
 # Soft distant water backdrop, with a real spatial falloff of illumination.
 m,n,l=mat('Distant water')
 out=n.new('ShaderNodeOutputMaterial');e=n.new('ShaderNodeEmission');coord=n.new('ShaderNodeTexCoord').outputs['Generated']
 sep=n.new('ShaderNodeSeparateXYZ');l.new(coord,sep.inputs[0])
 col=ramp(n,l,sep.outputs['Z'],[(0,(.002,.015,.025,1)),(.4,(.003,.045,.07,1)),(.8,(.014,.13,.19,1)),(1,(.04,.23,.32,1))])
-l.new(col,e.inputs['Color']);socket(e,'Strength',.7);l.new(e.outputs[0],out.inputs['Surface'])
+l.new(col,e.inputs['Color']);socket(e,'Strength',1.15);l.new(e.outputs[0],out.inputs['Surface'])
 bpy.ops.mesh.primitive_cube_add(size=2,location=(0,42,0));back=bpy.context.object;back.scale=(35,.05,14);back.data.materials.append(m)
 # Periodic waves, no camera motion: interface remains stable, loop has no seam.
 def animate(phase):
