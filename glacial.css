@@ -44,3 +44,37 @@ body:has(#call-screen:not(.hidden)) .glacial-ice{opacity:.65}
 .effects-off .input-pill:after,.effects-off .contact-item.active:after,.effects-off .controls-center:after{display:none}
 .window-hidden .input-pill:after,.window-hidden .contact-item.active:after,.window-hidden .controls-center:after,.ambient-paused .input-pill:after,.ambient-paused .contact-item.active:after,.ambient-paused .controls-center:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.input-pill:after,.contact-item.active:after,.controls-center:after{animation:none!important}}
+
+/* 1.7.2 — restore the reference composition. No rectangular sidebar over the iceberg. */
+:root{--side:clamp(250px,27.0vw,475px)}
+#arctic-world{background:radial-gradient(ellipse 30% 55% at 64% 0%,#3e9ab6aa 0%,#22678254 48%,transparent 100%),radial-gradient(ellipse at 61% 29%,#125773 0%,#0b4059 43%,#062c41 73%,#041d30 100%)}
+.glacial-ice{inset:0 auto 0 0;width:calc(var(--side)*1.39);height:100%;opacity:1;background-size:100% 100%;z-index:3}
+.glacial-surface{inset:-3% -6% auto 22%;height:44%;opacity:.9;mask-image:linear-gradient(#000 0%,#000 12%,#0008 42%,transparent 95%);background-size:100% 100%;animation-duration:24s;z-index:1}
+.glacial-floor{inset:auto -5% 0 24%;height:25%;opacity:.20;mask-image:linear-gradient(transparent,#000 48%,transparent 100%);background-size:100% 100%;animation-duration:29s;z-index:1}
+.glacial-rays{inset:-4% 0 0 25%;height:99%;z-index:2;opacity:.85;background:conic-gradient(from 149deg at 52% 0%,transparent 0deg,#a8ebff18 5deg,#a6eeff5e 8deg,#89dff313 11deg,transparent 14deg,#90dff329 20deg,#a7eeff49 24deg,transparent 29deg,#8de8f92a 34deg,transparent 40deg,#a5e6f71f 47deg,transparent 57deg);mask-image:radial-gradient(ellipse 66% 91% at 52% 0%,#000 0%,#0009 41%,transparent 89%);filter:blur(4px);transform-origin:52% 0;animation-duration:23s}
+.glacial-dust{z-index:2;opacity:.43}
+.glacier-sidebar{width:auto;min-width:0;position:relative;padding:clamp(20px,3vh,33px) clamp(15px,2.6vw,43px) clamp(15px,2.6vh,26px) clamp(19px,2.2vw,36px);background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.glacier-sidebar:before,.glacier-sidebar:after{display:none!important}
+.sidebar-header{padding:0 0 clamp(16px,2.6vh,28px);gap:12px}
+.sidebar-brand-icon{width:clamp(44px,4.1vw,67px);height:clamp(44px,4.1vw,67px)}
+.logo-text{font-size:clamp(30px,2.65vw,44px);letter-spacing:-1.7px}
+.find-direct{min-height:clamp(41px,6vh,54px);font-size:clamp(12px,1.13vw,18px);padding:10px 16px;border-color:#a7d6e85c;background:linear-gradient(110deg,#1a4e6599,#0c344bb8);box-shadow:inset 0 1px 0 #b7e9f022}
+.radmin-mini{margin:3px 0 clamp(10px,2.1vh,23px);padding:6px 4px}.radmin-mini span,.radmin-mini:hover span{font-size:clamp(11px,1.05vw,16px);color:#c4dce6}
+.radmin-mini button{width:44px;height:32px;border-radius:11px;background:#82bdd72c}
+.sidebar-tabs{gap:33px}.tab-btn{font-size:clamp(12px,1.05vw,17px);padding:8px 0 12px;letter-spacing:0}
+.contact-filter{margin:12px 0 10px;min-height:clamp(38px,5vh,48px);font-size:clamp(12px,1vw,16px);background:#0a344b75;border-color:#a4d0de45}
+.contact-list{padding:0;overflow-x:hidden}.contact-item{min-height:clamp(52px,8vh,76px);margin:4px 0 7px;padding:10px 12px;border-radius:13px}.avatar-ai{width:clamp(38px,3.25vw,54px);height:clamp(38px,3.25vw,54px)}
+.contact-copy strong{font-size:clamp(13px,1.16vw,19px)}.contact-copy small{font-size:clamp(11px,1vw,16px);color:#a9cbd9}.contact-item.active{background:linear-gradient(130deg,#75b8cf80,#1a607c80 57%,#5cb3cb80);border:1px solid #bde9f3d9;box-shadow:inset 0 1px 1px #dcf6fa66,inset 0 0 15px #91e7f449}.contact-item.active:after{opacity:.55}
+.create-direct{font-size:clamp(12px,1.18vw,19px);min-height:clamp(42px,6vh,56px);background:#123e5470;border-color:#a6d3e73d}
+.player-panel{margin-top:18px;padding:clamp(12px,2.2vh,22px) 0 10px;border-color:#b4deed52}.player-avatar{width:clamp(42px,4vw,65px);height:clamp(42px,4vw,65px)}.player-name{font-size:clamp(14px,1.3vw,21px)}.player-caption{font-size:clamp(11px,1vw,16px);color:#adcbdc}.tiny-quit-btn{font-size:clamp(11px,1vw,16px);opacity:.85}
+.chat-container{padding:0 clamp(20px,2.1vw,35px) clamp(24px,5.2vh,49px) clamp(25px,3vw,50px)}
+.header-content{min-height:clamp(78px,12vh,115px);padding:12px 0;gap:16px}.conversation-avatar{width:clamp(46px,4.5vw,75px);height:clamp(46px,4.5vw,75px)}.conversation-identity{gap:clamp(12px,1.5vw,24px)}.conversation-title>span{font-size:clamp(19px,1.65vw,28px)}.conversation-title small{font-size:clamp(12px,1.05vw,17px);color:#c2d9e4}
+.header-content .icon-btn{width:clamp(45px,4.3vw,72px);height:clamp(40px,5.7vh,54px);border-radius:13px}.chat-header-cloud{border-image:none;border-bottom:1px solid #b0e1ed43}
+.chat-messages{padding:clamp(18px,4vh,42px) clamp(5px,1vw,17px);gap:clamp(13px,2.8vh,25px)}
+.message-bubble{font-size:clamp(14px,1.35vw,22px);line-height:1.35;max-width:min(75%,740px);padding:clamp(10px,1.3vh,16px) clamp(13px,1.4vw,24px);border-radius:17px 17px 17px 4px;background:linear-gradient(150deg,#4d97b064,#235b7480 55%,#2a607b99);border-color:#a6d0e079;box-shadow:inset 0 1px 0 #d4f4fb36}
+.user-bubble{border-radius:17px 17px 4px 17px;background:linear-gradient(135deg,#72bcd083,#326f8999 50%,#205870a8);border-color:#b8e3edc0;box-shadow:inset 0 1px 1px #e3f9fc6b,inset 0 0 16px #8ad8e827}.message-time{font-size:clamp(10px,.94vw,15px);color:#acd3e5}.message-delivery{font-size:clamp(10px,.78vw,13px)}
+.msg-avatar-container{width:clamp(35px,3.4vw,57px);height:clamp(35px,3.4vw,57px)}.message-row{gap:clamp(8px,1.2vw,20px)}
+.input-pill{min-height:clamp(55px,9vh,82px);padding:10px 13px 10px 18px;border-radius:14px;background:linear-gradient(130deg,#3e8aa9a3,#134860ad 66%,#2b7189b3);border-color:#a5ddea9c;box-shadow:inset 0 1px 0 #d0f5fd60,inset 0 0 20px #7dd4e31a}.input-pill textarea{font-size:clamp(14px,1.35vw,21px)}.send-btn{width:clamp(42px,3.6vw,60px);height:clamp(42px,3.6vw,60px);border-radius:12px}
+body:has(#call-screen:not(.hidden)) .glacial-ice{opacity:.12}
+@media(max-height:650px){.glacier-sidebar{padding-top:12px;padding-bottom:10px}.sidebar-header{padding-bottom:10px}.sidebar-brand-icon{width:39px;height:39px}.radmin-mini{margin-bottom:4px}.contact-filter{margin:7px 0}.contact-item{min-height:44px;padding:6px 8px}.player-panel{margin-top:8px;padding-top:9px}.header-content{min-height:65px}.chat-container{padding-bottom:16px}}
+@media(max-width:1000px){.glacier-sidebar{padding-left:15px;padding-right:19px}.sidebar-tabs{gap:21px}.chat-container{padding-left:25px}.find-direct{padding-left:10px}}
