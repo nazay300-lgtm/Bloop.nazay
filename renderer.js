@@ -55,7 +55,7 @@ let groupCall = null;
 
 // Все пользовательские сессии формируются из контактов. Отдельных комнат подключения нет.
 
-let callTimerInterval = null;
+let callTimerInterval = null,ringTimer=null;
 let callSeconds = 0;
 let cropperInstance = null;
 let currentAvatarTarget = '';
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   startInternet();
   publishDiscoveryProfile();
   setInterval(publishDiscoveryProfile, 5000);
-  setInterval(()=>{if(appState.user.isRegistered){reconnectKnownFriends();if(typeof flushAllOutbox==='function')flushAllOutbox();}},18000);
+  setInterval(()=>{if(appState.user.isRegistered){reconnectKnownFriends();flushAllOutbox();for(const p of peers.values())flushCallbacks(p);}},18000);
 
   if (window.api?.getLocalIP) {
     try {
@@ -205,7 +205,7 @@ function handleProfileUpdate(peer, data) {
   saveStateToStorage();
   renderActiveTab();
   if(contact)for(const g of appState.contacts.filter(x=>x.type==='group'&&x.ownerCode===appState.user.friendCode&&x.members.includes(contact.friendCode)))sendOverChannel(peer,groupAnnouncement(g));
-  flushPeerOutbox(peer);
+  flushPeerOutbox(peer);flushCallbacks(peer);
   if (isInCall) renderCallParticipants();
   if (contact && contact.id === appState.activeContactId) {
     $('chat-with-name').textContent = contact.name;
@@ -314,6 +314,40 @@ function reconnectKnownFriends(){
  const candidates=appState.contacts.filter(c=>{const route=c.type==='peer'&&preferredRoute(c);return route&&peers.get(route)?.dataChannel?.readyState!=='open'&&Date.now()-(connectionAttempts.get(c.friendCode)||0)>45000});
  for(const c of candidates.slice(0,3)){connectionAttempts.set(c.friendCode,Date.now());ensureContactConnected(c,null,true)}
 }
+function publicAddress(user){const name=String(user.nickname||user.name||'Bloop').trim().replace(/[#\r\n]/g,'').slice(0,32);return '@'+name+'#'+user.friendCode}
+function queueCallback(contact){
+  if(!contact?.friendCode)return;
+  const now=Date.now();appState.callbackOutbox=appState.callbackOutbox.filter(x=>now-x.at<7*86400000);
+  if(!appState.callbackOutbox.some(x=>x.to===contact.friendCode&&now-x.at<60000)){
+    appState.callbackOutbox.push({id:crypto.randomUUID(),to:contact.friendCode,at:now});
+    if(!saveStateToStorage())return showToast('Не удалось сохранить запрос. Проверь свободное место.');
+  }
+  showToast('Запрос перезвонить сохранён. Доставим, когда оба будете на связи.');
+  const peer=peers.get(preferredRoute(contact));if(peer)flushCallbacks(peer);
+}
+function flushCallbacks(peer){
+  if(!peer?.friendCode||peer.dataChannel?.readyState!=='open')return;
+  const now=Date.now(),items=appState.callbackOutbox.filter(x=>now-x.at<7*86400000);
+  let changed=items.length!==appState.callbackOutbox.length;appState.callbackOutbox=items;
+  for(const x of items.filter(x=>x.to===peer.friendCode)){
+    if(now-(x.lastTry||0)<15000)continue;
+    if(sendOverChannel(peer,{type:'callback_request',id:x.id,at:x.at,from:appState.user.friendCode})){x.lastTry=now;changed=true}
+  }
+  if(changed)saveStateToStorage();
+}
+function renderMissedCalls(){
+  const list=$('missed-calls-list');if(!list)return;list.textContent='';
+  const items=(appState.missedCalls||[]).filter(x=>appState.contacts.some(c=>c.type==='peer'&&c.friendCode===x.from));
+  if(!items.length){const el=document.createElement('p');el.className='setting-explain';el.textContent='Нет запросов';list.append(el);return}
+  for(const x of items.slice().reverse()){
+    const c=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===x.from);
+    const row=document.createElement('div');row.className='missed-row';
+    const info=document.createElement('div'),name=document.createElement('strong'),date=document.createElement('small');name.textContent=c.name;date.textContent=new Date(x.at).toLocaleString('ru-RU');info.append(name,date);
+    const call=document.createElement('button');call.className='network-copy';call.textContent='Перезвонить';call.onclick=()=>{if(isInCall)return showToast('Ты уже в звонке');x.read=true;saveStateToStorage();updateNotifBadge();closeModal('settings-modal');appState.activeTab='contacts';switchChat(c.id);startCall()};
+    const dismiss=document.createElement('button');dismiss.textContent='×';dismiss.title='Убрать запрос';dismiss.onclick=()=>{appState.missedCalls=appState.missedCalls.filter(i=>i.id!==x.id);saveStateToStorage();renderMissedCalls();updateNotifBadge()};
+    row.append(info,call,dismiss);list.append(row);
+  }
+}
 function sendFriendRequest(peer,code){return sendOverChannel(peer,{type:'friend_request',target:code,nickname:appState.user.nickname,avatar:appState.user.avatar,friendCode:appState.user.friendCode})}
 async function addByInternetCode(){
  const code=Internet.parseCode($('internet-friend-code').value);
@@ -321,7 +355,7 @@ async function addByInternetCode(){
  if(code===appState.user.friendCode)return setFindStatus('Это твой код.');
  const existing=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===code);
  if(existing){closeModal('find-user-modal');appState.activeTab='contacts';switchChat(existing.id);return}
- const route=nearbyUsers.get(code)?.ip||Internet.routeFor(code);
+ const route=(Internet.enabled&&Internet.status!=='offline'?Internet.routeFor(code):null)||nearbyUsers.get(code)?.ip||Internet.routeFor(code);
  appState.outgoingFriendRequests[code]=Date.now();saveStateToStorage();pendingFriendAdds.set(route,{target:code});
  setFindStatus('Ищем друга и устанавливаем прямую связь…');$('internet-add').disabled=true;
  try{const r=await connectRoute(route);if(r?.error){pendingFriendAdds.delete(route);setFindStatus(r.error);return}
@@ -438,6 +472,7 @@ async function receiveSignal({ip,msg}){
         if (!peer.pc || peer.pc.signalingState !== 'have-local-offer') return;
         await peer.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
         await flushPendingCandidates(peer);
+        if(peer.awaitingAnswer&&!data.isRenegotiation){peer.awaitingAnswer=false;clearTimeout(ringTimer);}
       } else if (data.type === 'candidate') {
         if(!peer.pc){if(peer.pendingCandidates.length<128)peer.pendingCandidates.push(data.candidate);return}
         if (peer.pc.remoteDescription?.type) {
@@ -799,6 +834,22 @@ async function handleChannelMessage(peer, data) {
     return;
   }
 
+  if(data.type==='callback_request'){
+    const c=appState.contacts.find(c=>c.type==='peer'&&c.friendCode===peer.friendCode);
+    if(!c||typeof data.id!=='string'||!/^[a-f0-9-]{36}$/.test(data.id)||!Number.isFinite(data.at)||Math.abs(Date.now()-data.at)>7*86400000)return;
+    if(!appState.missedCalls.some(x=>x.id===data.id)){
+      if(!Array.isArray(appState.callbackSeen))appState.callbackSeen=[];
+      if(!appState.callbackSeen.includes(data.id)){
+        appState.missedCalls.push({id:data.id,from:c.friendCode,at:data.at,read:false});appState.missedCalls=appState.missedCalls.slice(-100);appState.callbackSeen.push(data.id);appState.callbackSeen=appState.callbackSeen.slice(-500);
+        if(!saveStateToStorage()){appState.callbackSeen.pop();appState.missedCalls.pop();return}
+        showToast(c.name+' просит перезвонить');window.api?.notify?.('Bloop',c.name+' просит перезвонить');renderMissedCalls();updateNotifBadge();
+      }
+    }
+    sendOverChannel(peer,{type:'callback_ack',id:data.id});return;
+  }
+  if(data.type==='callback_ack'){
+    appState.callbackOutbox=appState.callbackOutbox.filter(x=>!(x.id===data.id&&x.to===peer.friendCode));saveStateToStorage();return;
+  }
   if(data.type==='text_ack'){
     const code=peer.friendCode;
     for(const c of appState.contacts){const m=c.history?.find(x=>x.id===data.id&&x.sender==='me'&&x.delivery&&Object.hasOwn(x.delivery,code));if(m){m.delivery[code]='delivered';saveStateToStorage();refreshDelivery(m);break}}
@@ -838,7 +889,10 @@ async function handleChannelMessage(peer, data) {
   }
 
   if (data.type === 'call_rejected') { showToast('Звонок отклонён'); removeParticipantFromCall(peer); return; }
-  if (data.type === 'call_ended') { removeParticipantFromCall(peer); return; }
+  if(data.type==='call_ended'){
+    if(incomingOfferData?.peer===peer){incomingOfferData=null;peer.pendingOffer=null;closeModal('incoming-call-modal');}
+    if(peer.inCall)removeParticipantFromCall(peer);return;
+  }
 
   if (data.type === 'call_chat_message') {
     if (!isInCall) return;
@@ -1018,16 +1072,16 @@ async function startCall() {
   const contact = appState.contacts.find(c => c.id === appState.activeContactId);
   if (!contact || contact.type !== 'peer') return showToast('Выберите друга');
   if(isInCall)return showToast('Уже в звонке');
-  contact.ip=preferredRoute(contact);if(!contact.ip)return showToast('Друг пока недоступен');
+  contact.ip=preferredRoute(contact);if(!contact.ip)return queueCallback(contact);
   let peer=peers.get(contact.ip);
   if(!peer?.pc || peer.dataChannel?.readyState!=='open'){
     if(startCall.connecting)return;
     startCall.connecting=true;showToast('Подключаемся к '+contact.name+'…');
-    try{await ensureContactConnected(contact);for(let i=0;i<35&&!isInCall;i++){peer=peers.get(contact.ip);if(peer?.dataChannel?.readyState==='open')break;await new Promise(r=>setTimeout(r,200));}}
+    try{await ensureContactConnected(contact);for(let i=0;i<55&&!isInCall;i++){peer=peers.get(contact.ip);if(peer?.dataChannel?.readyState==='open')break;await new Promise(r=>setTimeout(r,200));}}
     finally{startCall.connecting=false;}
   }
   if(isInCall)return;
-  if(!peer?.pc||peer.dataChannel?.readyState!=='open')return showToast('Друг недоступен в сети. Проверь подключение.');
+  if(!peer?.pc||peer.dataChannel?.readyState!=='open')return queueCallback(contact);
 
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
@@ -1038,8 +1092,10 @@ async function startCall() {
     callTitle = `Звонок: ${contact.name}`;
     openCallScreen();
     addParticipantToCall(peer, contact.friendCode, contact.name, contact.avatar);
+    peer.awaitingAnswer=true;
     await startMediaWithPeer(peer);
     showToast('Идёт вызов...');
+    clearTimeout(ringTimer);ringTimer=setTimeout(()=>{if(isInCall&&peer.awaitingAnswer){queueCallback(contact);endCall(false)}},30000);
   } catch (e) {
     console.error('Outgoing call start failed:', e);
     if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
@@ -1208,6 +1264,8 @@ function declineCall() {
 }
 
 function endCall(silent = false) {
+  clearTimeout(ringTimer);
+  for(const p of peers.values()){if(p.awaitingAnswer&&p.pc?.signalingState==='have-local-offer')p.pc.setLocalDescription({type:'rollback'}).catch(()=>{});p.awaitingAnswer=false;}
   if (!silent) {
     peers.forEach(peer => {
       if (peer.inCall) sendOverChannel(peer, { type: 'call_ended' });
@@ -1894,12 +1952,12 @@ function hardReset() {
 }
 
 function loadStateFromStorage() {
-  appState.outgoingFriendRequests={};
+  appState.outgoingFriendRequests={};appState.callbackOutbox=[];appState.missedCalls=[];
   const saved = localStorage.getItem('bloop_state');
   if (saved) {
     const parsed = safeParse(saved);
     if (parsed) {
-      appState=parsed;if(!appState.outgoingFriendRequests||typeof appState.outgoingFriendRequests!=='object')appState.outgoingFriendRequests={};
+      appState=parsed;appState.callbackOutbox=Array.isArray(appState.callbackOutbox)?appState.callbackOutbox:[];appState.missedCalls=Array.isArray(appState.missedCalls)?appState.missedCalls:[];if(!appState.outgoingFriendRequests||typeof appState.outgoingFriendRequests!=='object')appState.outgoingFriendRequests={};
       const removedLegacyCallHistory = Object.prototype.hasOwnProperty.call(appState, 'callHistory');
       delete appState.callHistory; // История звонков не является отдельным разделом приложения.
       appState.activeTab = appState.activeTab === 'groups' ? 'groups' : 'contacts';
@@ -1935,7 +1993,7 @@ function saveStateToStorage() {
 
 function updateProfileUI() {
   if ($('main-player-name')) $('main-player-name').textContent = appState.user.nickname || 'Профиль';
-  if ($('arctic-local-code')) $('arctic-local-code').textContent = appState.user.friendCode || '';
+  if($('arctic-local-code'))$('arctic-local-code').textContent='@'+(appState.user.nickname||'Bloop');
   if ($('main-player-avatar')) $('main-player-avatar').innerHTML = `<img src="${appState.user.avatar || defaultAvatar}">`;
   renderFriendRequests();
 }
@@ -2028,6 +2086,7 @@ function switchSettingsTab(tabId) {
 }
 
 function openUserProfile() {
+  $('profile-public-address').textContent=publicAddress(appState.user);$('profile-copy-address').onclick=()=>{window.api?.writeClipboard(publicAddress(appState.user));showToast('Адрес скопирован')};$('profile-storage-note').textContent='Локальный профиль · без облачной регистрации';
   $('profile-nickname').textContent = appState.user.nickname || 'Гость';
   $('profile-description').textContent = appState.user.desc || 'Описание отсутствует';
 
@@ -2082,6 +2141,7 @@ function openUserProfile() {
 
 function openContactProfile(contact) {
   if (!contact) return;
+  $('profile-public-address').textContent=publicAddress(contact);$('profile-copy-address').onclick=()=>{window.api?.writeClipboard(publicAddress(contact));showToast('Адрес скопирован')};$('profile-storage-note').textContent=contactStatus(contact).label;
 
   $('profile-nickname').textContent = contact.name || 'Собеседник';
   $('profile-description').textContent = contact.desc || 'Описание отсутствует';
@@ -2126,8 +2186,8 @@ function openContactProfile(contact) {
 }
 
 function setupEventListeners() {
-  const find=()=>{renderNearbyUsers();$('find-my-code').textContent=appState.user.friendCode;openModal('find-user-modal');setTimeout(()=>$('internet-friend-code')?.focus(),80)};
-  const copy=()=>{window.api?.writeClipboard(appState.user.friendCode);showToast('Код скопирован. Отправь его другу.')};
+  const find=()=>{renderNearbyUsers();$('find-my-code').textContent=publicAddress(appState.user);openModal('find-user-modal');setTimeout(()=>$('internet-friend-code')?.focus(),80)};
+  const copy=()=>{window.api?.writeClipboard(publicAddress(appState.user));showToast('Адрес профиля скопирован')};
   $('share-my-code').onclick=copy;$('find-copy-code').onclick=copy;$('internet-add').onclick=addByInternetCode;$('internet-friend-code').onkeydown=e=>{if(e.key==='Enter'&&!$('internet-add').disabled)addByInternetCode()};
   $('contact-filter').oninput=renderActiveTab;
   const effects=$('arctic-effects');effects.checked=localStorage.getItem('bloop_effects')!=='off';document.body.classList.toggle('effects-off',!effects.checked);effects.onchange=()=>{localStorage.setItem('bloop_effects',effects.checked?'on':'off');document.body.classList.toggle('effects-off',!effects.checked)};
@@ -2952,6 +3012,7 @@ function acceptFriendRequest(index) {
   showToast('Запрос принят!');
 }
 function renderFriendRequests() {
+  renderMissedCalls();
   const list = $('friend-requests-list');
   if (!list) return;
   list.innerHTML = '';
@@ -2989,7 +3050,7 @@ function renderFriendRequests() {
 function updateNotifBadge() {
   const badge = $('notif-badge');
   if (!badge) return;
-  const count = appState.incomingRequests.length;
+  const count=appState.incomingRequests.length+(appState.missedCalls||[]).filter(x=>!x.read).length;
   if (count > 0) {
     badge.textContent = count;
     badge.classList.remove('hidden');
